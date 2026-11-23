@@ -13,7 +13,7 @@ Item {
     readonly property bool hasActionList: ("hasActionList" in model) && (model.hasActionList == true)
 
     function getActionList() {
-        return model.actionList;
+        return ListView.view.model.actionListForRow(index);
     }
 
     implicitWidth: ListView.view.width

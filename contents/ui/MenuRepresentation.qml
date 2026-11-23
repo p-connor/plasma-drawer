@@ -175,7 +175,7 @@ AdaptiveDialog {
                 focus: true
                 iconSize: plasmoid.configuration.appIconSize
                 numberColumns: plasmoid.configuration.maxNumberColumns
-                model: appsModel
+                model: proxyModel.rootModel
 
                 Binding on numberRows {
                     value: plasmoid.configuration.maxNumberRows

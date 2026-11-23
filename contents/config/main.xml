@@ -6,6 +6,11 @@
   <kcfgfile name=""/>
 
   <group name="General">
+    <entry name="drawerModel" type="String">
+      <label>JSON object containing custom drawer folder organization</label>
+      <default></default>
+    </entry>
+
     <entry name="icon" type="String">
       <label>The name of the icon to use for the compact representation (e.g. on a small panel).</label>
       <default>start-here-kde</default>

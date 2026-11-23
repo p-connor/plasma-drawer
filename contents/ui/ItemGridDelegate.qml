@@ -46,7 +46,7 @@ Item {
     property int contentSpacing: Kirigami.Units.largeSpacing * 1.5
 
     function getActionList() {
-        return isSystemAction ? Tools.createSystemActionActions(i18n, GridView.view.model.favoritesModel, model.favoriteId) : model.actionList;
+        return isSystemAction ? Tools.createSystemActionActions(i18n, GridView.view.model.favoritesModel, model.favoriteId) : GridView.view.model.actionListForRow(index);
     }
 
     width: GridView.view.cellWidth

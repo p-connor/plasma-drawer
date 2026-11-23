@@ -99,7 +99,7 @@ FocusScope {
 
             iconSize: appsGrid.iconSize
             model: appsGrid.model
-            dragEnabled: false
+            dragEnabled: true
             hoverEnabled: true
             layer.enabled: StackView.status != StackView.Active
 

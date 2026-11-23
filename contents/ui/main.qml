@@ -93,6 +93,33 @@ PlasmoidItem {
         }
     ]
 
+    KickerProxyModel {
+        id: proxyModel
+
+        kickerSource: appsModel
+        autoPopulate: false
+
+        onModelChanged: function() {
+            let snapshot = JSON.stringify(proxyModel.snapshot());
+            plasmoid.configuration.drawerModel = snapshot;
+        }
+
+        Component.onCompleted: {
+            let initialSnapshot;
+            if (plasmoid.configuration.drawerModel) {
+                try {
+                    initialSnapshot = JSON.parse(plasmoid.configuration.drawerModel);
+                } catch (e) {
+                    console.log("Failed to load configured drawerModel, resetting to default.", e); 
+                }
+            } 
+            if (!initialSnapshot) {
+                initialSnapshot = proxyModel.snapshotKickerModel(appsModel);
+            }
+            proxyModel.loadFromSnapshot(initialSnapshot);
+        }
+    }
+
     Component {
         id: compactRepresentation
 

@@ -1,4 +1,5 @@
 import QtQuick
+import "../code/kickerRoles.js" as KickerRoles
 
 import "../code/tools.js" as Tools
 import org.kde.kirigami as Kirigami
@@ -201,6 +202,15 @@ FocusScope {
                     } else {
                         itemList.iconSize = targetIconSize;
                     }
+                }
+            }
+            onModelChanged: {
+                if (model && !model.actionListForRow) {
+                    // Capture model using var
+                    var m = model;
+                    m.actionListForRow = function (row) {
+                        return KickerRoles.readEntryRole(m, row, "actionList");
+                    };
                 }
             }
             Component.onCompleted: {

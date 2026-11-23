@@ -1,0 +1,180 @@
+import QtQuick
+import "../code/kickerRoles.js" as KickerRoles
+import org.kde.plasma.private.kicker as Kicker
+
+// Wraps a Kicker AbstractModel to allow for in-place modification.
+// Can optionally be stored as exported json in the widget config
+Item {
+    id: root
+
+    // Kicker model which will be used to source all entries.
+    // This should be typed Kicker.AbstractModel but it's private :/
+    required property var kickerSource
+    
+    // If true, will load kickerSource into internal model state on initialization
+    property bool autoPopulate: true
+
+    property ListModel rootModel: null
+    // Mapping of folder ID -> ListModel
+    property var _folderModels: ({})
+
+    signal modelChanged()
+
+    function modelForFolder(folderId = "/") {
+        let model = _folderModels[folderId];
+        if (!model) {
+            model = modelComponent.createObject(root, {});
+            _folderModels[folderId] = model;
+        }
+        return model;
+    }
+    
+    // Returns a JS object with the current model state which can be
+    // loaded with loadFromSnapshot
+    function snapshot() {
+        const entries = {};
+        const folders = {
+            "/": []
+        };
+        walkTree(root.rootModel, (model, i, folderPrefix = "/") => {
+            let entry = model.get(i);
+            let entryId;
+            if (entry._folderId) {
+                entryId = entry._folderId;
+                folders[entryId] = [];
+                entries[entryId] = entry;
+            } else {
+                entryId = entry.favoriteId;
+            }
+            folders[folderPrefix].push(entryId);
+            return entryId;
+        });
+        return {
+            entries,
+            folders
+        };
+    }
+
+    // Writes a JS object snapshot to the internal model state
+    function loadFromSnapshot(snapshot) {
+        let {
+            entries,
+            folders
+        } = snapshot;
+        // TODO: remove models not in folders
+        Object.entries(folders).forEach(([folderId, childIds]) => {
+            let model = modelForFolder(folderId);
+
+            // TODO: update list in place rather than clearing?
+            model.clear();
+            childIds.forEach(childId => {
+                if (childId in entries) {
+                    model.append(entries[childId]);
+                    return;
+                } 
+                
+                let [entryModel, i] = findInKickerModel(root.kickerSource, childId) ?? [];
+                let entry = entryModel && KickerRoles.readEntry(entryModel, i);
+                if (entry) {
+                    model.append(entry);
+                    return;
+                }
+
+                console.log("Warning: found no entry for id " + childId + " for folder " + folderId);
+            });
+        });
+
+        root.modelChanged();
+    }
+
+    // Snapshots a Kicker model in a JS object to be passed to loadFromSnapshot
+    function snapshotKickerModel(model) {
+        const entries = {};
+        const folders = {
+            "/": []
+        };
+        walkTree(model, (model, i, folderPrefix = "/") => {
+            let entry = KickerRoles.readEntry(model, i);
+            let newFolderPrefix = folderPrefix + entry.display + "/";
+            let entryModel = model.modelForRow(i);
+            if (entryModel && "count" in entryModel) {
+                entry._folderId = newFolderPrefix;
+                folders[folderPrefix].push(entry._folderId);
+                entries[entry._folderId] = entry;
+                folders[entry._folderId] = [];
+            } else if (entry.favoriteId) {
+                folders[folderPrefix].push(entry.favoriteId);
+            }
+            return newFolderPrefix;
+        });
+        return {
+            entries,
+            folders
+        };
+    }
+
+    // Returns [model, index] for an item within model with matching favoriteId,
+    // or undefined if not found
+    function findInKickerModel(model, favoriteId) {
+        let found = undefined;
+        if (favoriteId) {
+            walkTree(model, (model, i) => {
+                let id = KickerRoles.readEntryRole(model, i, "favoriteId");
+                if (id === favoriteId) {
+                    found = [model, i];
+                    return true;
+                }
+            });
+        }
+        return found;
+    }
+
+    // Calls applicator(model, index, parentData) once per visited node.
+    // If applicator returns true, the walk stops
+    // Any other return value is passed to the children as parentData
+    function walkTree(model, applicator, parentData = undefined) {
+        if (model === undefined || model === null || typeof model !== "object" || !("count" in model))
+            return;
+
+        for (let i = 0; i < model.count; i++) {
+            let newParentData = applicator(model, i, parentData);
+            if (newParentData === true) {
+                return;
+            }
+            walkTree(model.modelForRow(i), applicator, newParentData);
+        }
+    }
+
+    Component.onCompleted: function () {
+        rootModel = modelForFolder("/");
+        if (autoPopulate) {
+            loadFromSnapshot(snapshotKickerModel(kickerSource));
+        }
+    }
+
+    Component {
+        id: modelComponent
+
+        ListModel {
+            function modelForRow(index) {
+                return _folderModels[get(index)._folderId];
+            }
+            function actionListForRow(index) {
+                let sourceEntry = findInKickerModel(kickerSource, get(index).favoriteId);
+                if (sourceEntry) {
+                    return KickerRoles.readEntryRole(sourceEntry[0], sourceEntry[1], "actionList");
+                }
+            }
+            function trigger(index, actionId, argument) {
+                let sourceEntry = findInKickerModel(kickerSource, get(index).favoriteId);
+                if (sourceEntry) {
+                    sourceEntry[0].trigger(sourceEntry[1], actionId, argument);
+                }
+            }
+            function moveRow(from, to) {
+                move(from, to, 1);
+                root.modelChanged();
+            }
+        }
+    }
+}

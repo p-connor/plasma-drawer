@@ -19,6 +19,7 @@
 
 import QtQuick
 import QtQuick.Controls
+import "../code/kickerRoles.js" as KickerRoles
 
 import "../code/tools.js" as Tools
 import org.kde.draganddrop
@@ -210,6 +211,13 @@ FocusScope {
 
                 onModelChanged: {
                     currentIndex = -1;
+                    if (model && !model.actionListForRow) {
+                        // Capture model using var
+                        var m = model;
+                        m.actionListForRow = function (row) {
+                            return KickerRoles.readEntryRole(m, row, "actionList");
+                        };
+                    }
                 }
                 onActiveFocusChanged: {
                     if (activeFocus) {
