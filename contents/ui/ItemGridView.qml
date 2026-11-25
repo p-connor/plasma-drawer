@@ -108,8 +108,8 @@ FocusScope {
         }
     }
 
-    implicitWidth: dropArea.implicitWidth
-    implicitHeight: dropArea.implicitHeight
+    implicitWidth: scrollView.implicitWidth + scrollView.ScrollBar.vertical.width
+    implicitHeight: scrollView.implicitHeight
     Keys.forwardTo: [gridView]
 
     ActionMenu {
@@ -139,23 +139,23 @@ FocusScope {
 
         visible: false
     }
-    DropArea {
-        id: dropArea
-
-        // ScrollView needs additional space on the right for the scrollbar,
-        // so we add additional padding on the left to center the gridview
-        implicitWidth: scrollView.implicitWidth + scrollView.ScrollBar.vertical.width
-        implicitHeight: scrollView.implicitHeight
-        anchors.fill: parent
-
-        onDragMove: function (event) {
-            var cPos = mapToItem(gridView.contentItem, event.x, event.y);
-            var item = gridView.itemAt(cPos.x, cPos.y);
-
-            if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
-                item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
-            }
-        }
+    // DropArea {
+    //     id: dropArea
+    //
+    //     // ScrollView needs additional space on the right for the scrollbar,
+    //     // so we add additional padding on the left to center the gridview
+    //     implicitWidth: scrollView.implicitWidth + scrollView.ScrollBar.vertical.width
+    //     implicitHeight: scrollView.implicitHeight
+    //     anchors.fill: parent
+    //
+    //     onDragMove: function (event) {
+    //         var cPos = mapToItem(gridView.contentItem, event.x, event.y);
+    //         var item = gridView.itemAt(cPos.x, cPos.y);
+    //
+    //         if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
+    //             item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
+    //         }
+    //     }
 
         // TODO: Move off of ScrollView as it hijacks up/down key events
         // See https://code.qt.io/cgit/qt/qtdeclarative.git/tree/src/quicktemplates/qquickscrollview.cpp?h=6.9.3#n642
@@ -198,7 +198,7 @@ FocusScope {
                 highlightMoveDuration: 0
 
                 highlight: PlasmaExtras.Highlight {
-                    visible: gridView.highlightFollowsCurrentItem
+                    visible: gridView.highlightFollowsCurrentItem && !dropArea.containsDrag
                 }
                 delegate: ItemGridDelegate {
                     showLabel: itemGrid.showLabels
@@ -208,6 +208,9 @@ FocusScope {
 
                     DebugRect {}
                 }
+
+                move: Transition { NumberAnimation { properties: "x,y"; duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic } }
+                displaced: Transition { NumberAnimation { properties: "x,y"; duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic } }
 
                 onModelChanged: {
                     currentIndex = -1;
@@ -306,6 +309,20 @@ FocusScope {
                     }
                 }
 
+                DropArea {
+                    id: dropArea
+                    anchors.fill: parent
+               
+                    onDragMove: function (event) {
+                        var cPos = mapToItem(gridView.contentItem, event.x, event.y);
+                        var item = gridView.itemAt(cPos.x, cPos.y);
+               
+                        if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
+                            item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
+                        }
+                    }
+                }
+
                 MouseArea {
                     id: mouseArea
 
@@ -375,7 +392,8 @@ FocusScope {
 
                         if (!dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
                             kicker.dragSource = item;
-                            dragHelper.startDrag(kicker, item.url);
+                            //dragHelper.startDrag(kicker, item.url, item.icon);
+                            //item.displayBox.Drag.active = true;
                         }
 
                         pressX = -1;
@@ -413,5 +431,5 @@ FocusScope {
                 }
             }
         }
-    }
+    //}
 }

@@ -17,15 +17,13 @@
  *   51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA .        *
  ***************************************************************************/
 
-import Qt5Compat.GraphicalEffects
-
-import QtQuick
-
 import "../code/tools.js" as Tools
+import Qt5Compat.GraphicalEffects
+import QtQuick
+import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrolsaddons
 import org.kde.plasma.components 3.0 as PC3
-
 import org.kde.plasma.plasmoid
 
 Item {
@@ -36,7 +34,7 @@ Item {
     property bool forceSymbolicIcons: false
     readonly property bool isDirectory: model.hasChildren ?? false
     readonly property var directoryModel: isDirectory ? GridView.view.model.modelForRow(itemIndex) : undefined
-
+    readonly property var displayBox: displayBox
     // For this widget, the only favoritable actions should be system actions
     readonly property bool isSystemAction: (model.favoriteId && GridView.view.model.favoritesModel && GridView.view.model.favoritesModel.enabled) ?? false
     readonly property int itemIndex: model.index
@@ -53,15 +51,6 @@ Item {
     height: GridView.view.cellHeight
     Accessible.role: Accessible.MenuItem
     Accessible.name: model.display
-
-    // Rectangle{
-    //     id: box
-    //     height: parent.height // - 10
-    //     width:  parent.width  // - 10
-    //     anchors.verticalCenter: parent.verticalCenter
-    //     anchors.horizontalCenter: parent.horizontalCenter
-    //     color: "transparent"
-    // }
 
     Component {
         id: iconComponent
@@ -81,8 +70,11 @@ Item {
                 isMask: iconColorOverride !== undefined
                 color: iconColorOverride ?? "transparent"
             }
+
         }
+
     }
+
     Component {
         id: directoryViewComponent
 
@@ -102,7 +94,6 @@ Item {
                 anchors.margins: parent.width / 10
                 cellWidth: (width / 2) * 0.9 > Kirigami.Units.iconSizes.small ? width / 2 : width
                 cellHeight: cellWidth
-
                 // TODO - don't use clip here for performance reasons
                 clip: true
                 z: 1 // Make in front of background
@@ -123,19 +114,110 @@ Item {
                         source: model.decoration + (forceSymbolicIcons ? "-symbolic" : "")
                         roundToIconSize: width > Kirigami.Units.iconSizes.medium ? false : true
                     }
+
                 }
+
             }
+
         }
+
     }
+
     Rectangle {
+        // states: State {
+        //     name: "dragging";
+        //     when: displayBox.Drag.active
+        //     PropertyChanges {
+        //         target: displayBox;
+        //         z: 10;
+        //         //parent: Overlay.overlay
+        //     }
+        //     // ParentChange {
+        //     //     target: displayBox
+        //     //     parent: Overlay.overlay
+        //     // }
+        //     AnchorChanges {
+        //         target: displayBox
+        //         anchors.horizontalCenter: undefined
+        //         anchors.verticalCenter: undefined
+        //     }
+        // }
+        // Drag.onActiveChanged: {
+        //     if (Drag.active) {
+        //         displayBox.parent = Overlay.overlay
+        //         anchors.horizontalCenter = undefined;
+        //     } else {
+        //         displayBox.parent = item
+        //         displayBox.x = 5; displayBox.y = 5
+        //         anchors.horizontalCenter = parent.horizontalCenter;
+        //     }
+        // }
+
         id: displayBox
 
         width: iconSize
         height: width
-        y: (item.height / 2) - ((height + (showLabel ? label.height + contentSpacing : 0)) / 2)
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: showLabel ? -(label.height + contentSpacing) / 2 : 0
+        //y: (item.height / 2) - ((height + (showLabel ? label.height + contentSpacing : 0)) / 2)
         anchors.horizontalCenter: parent.horizontalCenter
         // anchors.verticalCenter: parent.verticalCenter - (showLabel ? label.height / 2 : 0)
         color: "transparent"
+        Drag.active: dragHandler.active
+        Drag.keys: ["grid-item"]
+        Drag.hotSpot.x: width / 2
+        Drag.hotSpot.y: height / 2
+        Drag.onActiveChanged: {
+            if (Drag.active) {
+                dropAnimation.stop();
+                var globalPos = displayBox.mapToItem(Overlay.overlay, 0, 0);
+                displayBox.anchors.horizontalCenter = undefined;
+                displayBox.anchors.verticalCenter = undefined;
+                displayBox.parent = Overlay.overlay;
+                displayBox.x = globalPos.x;
+                displayBox.y = globalPos.y;
+            } else {
+                var localTargetX = (item.width - displayBox.width) / 2;
+                var localTargetY = (item.height - displayBox.height) / 2 + displayBox.anchors.verticalCenterOffset;
+                var overlayTarget = item.mapToItem(Overlay.overlay, localTargetX, localTargetY);
+                animX.to = overlayTarget.x;
+                animY.to = overlayTarget.y;
+                dropAnimation.start();
+            }
+        }
+
+        ParallelAnimation {
+            id: dropAnimation
+
+            onFinished: {
+                displayBox.parent = item;
+                displayBox.anchors.horizontalCenter = displayBox.parent.horizontalCenter;
+                displayBox.anchors.verticalCenter = displayBox.parent.verticalCenter;
+            }
+
+            NumberAnimation {
+                id: animX
+
+                target: displayBox
+                property: "x"
+                duration: Kirigami.Units.shortDuration
+                easing.type: Easing.OutCubic
+            }
+
+            NumberAnimation {
+                id: animY
+
+                target: displayBox
+                property: "y"
+                duration: Kirigami.Units.shortDuration
+                easing.type: Easing.OutCubic
+            }
+
+        }
+
+        DragHandler {
+            id: dragHandler
+        }
 
         // Load either icon or directory view
         Loader {
@@ -144,23 +226,13 @@ Item {
             anchors.fill: parent
             sourceComponent: isDirectory && !plasmoid.configuration.useDirectoryIcons ? directoryViewComponent : iconComponent
         }
-    }
 
-    // Rectangle{
-    //     id: box
-    //     height: parent.height // - 10
-    //     width:  parent.width  // - 10
-    //     anchors.verticalCenter: box.verticalCenter
-    //     anchors.horizontalCenter: parent.horizontalCenter
-    //     color:"red"
-    //     opacity: 0.4
-    //     // color: "transparent"
-    // }
+    }
 
     PC3.Label {
         id: label
 
-        visible: showLabel
+        visible: showLabel && !displayBox.Drag.active
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         wrapMode: Text.NoWrap
@@ -173,27 +245,7 @@ Item {
             left: parent.left
             right: parent.right
         }
+
     }
 
-    // PC3.Label {
-    //     id: folderArrow
-
-    //     visible: isDirectory
-
-    //     anchors {
-    //         top: label.bottom
-    //         topMargin: Kirigami.Units.smallSpacing
-    //         left: parent.left
-    //         leftMargin: highlightItemSvg.margins.left
-    //         right: parent.right
-    //         rightMargin: highlightItemSvg.margins.right
-    //     }
-
-    //     horizontalAlignment: Text.AlignHCenter
-
-    //     elide: Text.ElideRight
-    //     wrapMode: Text.NoWrap
-
-    //     text: "^"
-    // }
 }
