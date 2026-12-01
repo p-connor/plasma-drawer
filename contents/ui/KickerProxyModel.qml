@@ -10,15 +10,14 @@ Item {
     // Kicker model which will be used to source all entries.
     // This should be typed Kicker.AbstractModel but it's private :/
     required property var kickerSource
-    
+
     // If true, will load kickerSource into internal model state on initialization
     property bool autoPopulate: true
-
     property ListModel rootModel: null
     // Mapping of folder ID -> ListModel
     property var _folderModels: ({})
 
-    signal modelChanged()
+    signal modelChanged
 
     function modelForFolder(folderId = "/") {
         let model = _folderModels[folderId];
@@ -28,7 +27,7 @@ Item {
         }
         return model;
     }
-    
+
     // Returns a JS object with the current model state which can be
     // loaded with loadFromSnapshot
     function snapshot() {
@@ -71,8 +70,8 @@ Item {
                 if (childId in entries) {
                     model.append(entries[childId]);
                     return;
-                } 
-                
+                }
+
                 let [entryModel, i] = findInKickerModel(root.kickerSource, childId) ?? [];
                 let entry = entryModel && KickerRoles.readEntry(entryModel, i);
                 if (entry) {

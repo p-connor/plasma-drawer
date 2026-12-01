@@ -17,10 +17,11 @@
  *   51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA .        *
  ***************************************************************************/
 
-import "../code/tools.js" as Tools
 import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Controls
+
+import "../code/tools.js" as Tools
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrolsaddons
 import org.kde.plasma.components 3.0 as PC3
@@ -70,11 +71,8 @@ Item {
                 isMask: iconColorOverride !== undefined
                 color: iconColorOverride ?? "transparent"
             }
-
         }
-
     }
-
     Component {
         id: directoryViewComponent
 
@@ -114,15 +112,10 @@ Item {
                         source: model.decoration + (forceSymbolicIcons ? "-symbolic" : "")
                         roundToIconSize: width > Kirigami.Units.iconSizes.medium ? false : true
                     }
-
                 }
-
             }
-
         }
-
     }
-
     Rectangle {
         // states: State {
         //     name: "dragging";
@@ -167,6 +160,7 @@ Item {
         Drag.keys: ["grid-item"]
         Drag.hotSpot.x: width / 2
         Drag.hotSpot.y: height / 2
+
         Drag.onActiveChanged: {
             if (Drag.active) {
                 dropAnimation.stop();
@@ -203,7 +197,6 @@ Item {
                 duration: Kirigami.Units.shortDuration
                 easing.type: Easing.OutCubic
             }
-
             NumberAnimation {
                 id: animY
 
@@ -212,9 +205,7 @@ Item {
                 duration: Kirigami.Units.shortDuration
                 easing.type: Easing.OutCubic
             }
-
         }
-
         DragHandler {
             id: dragHandler
         }
@@ -226,9 +217,7 @@ Item {
             anchors.fill: parent
             sourceComponent: isDirectory && !plasmoid.configuration.useDirectoryIcons ? directoryViewComponent : iconComponent
         }
-
     }
-
     PC3.Label {
         id: label
 
@@ -245,7 +234,5 @@ Item {
             left: parent.left
             right: parent.right
         }
-
     }
-
 }

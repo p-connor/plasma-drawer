@@ -139,297 +139,289 @@ FocusScope {
 
         visible: false
     }
-    // DropArea {
-    //     id: dropArea
-    //
-    //     // ScrollView needs additional space on the right for the scrollbar,
-    //     // so we add additional padding on the left to center the gridview
-    //     implicitWidth: scrollView.implicitWidth + scrollView.ScrollBar.vertical.width
-    //     implicitHeight: scrollView.implicitHeight
-    //     anchors.fill: parent
-    //
-    //     onDragMove: function (event) {
-    //         var cPos = mapToItem(gridView.contentItem, event.x, event.y);
-    //         var item = gridView.itemAt(cPos.x, cPos.y);
-    //
-    //         if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
-    //             item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
-    //         }
-    //     }
+    // TODO: Move off of ScrollView as it hijacks up/down key events
+    // See https://code.qt.io/cgit/qt/qtdeclarative.git/tree/src/quicktemplates/qquickscrollview.cpp?h=6.9.3#n642
+    PC3.ScrollView {
+        id: scrollView
 
-        // TODO: Move off of ScrollView as it hijacks up/down key events
-        // See https://code.qt.io/cgit/qt/qtdeclarative.git/tree/src/quicktemplates/qquickscrollview.cpp?h=6.9.3#n642
-        PC3.ScrollView {
-            id: scrollView
+        implicitWidth: gridView.implicitWidth + ScrollBar.vertical.width
+        implicitHeight: gridView.implicitHeight
+        width: parent.width - ScrollBar.vertical.width
+        height: parent.height
+        rightPadding: ScrollBar.vertical.width
+        anchors.left: parent.left
+        anchors.leftMargin: ScrollBar.vertical.width
+        anchors.verticalCenter: parent.verticalCenter
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        ScrollBar.vertical.interactive: true
+        focus: true
 
-            implicitWidth: gridView.implicitWidth + ScrollBar.vertical.width
-            implicitHeight: gridView.implicitHeight
-            width: parent.width - ScrollBar.vertical.width
-            height: parent.height
-            rightPadding: ScrollBar.vertical.width
-            anchors.left: parent.left
-            anchors.leftMargin: ScrollBar.vertical.width
-            anchors.verticalCenter: parent.verticalCenter
-            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-            ScrollBar.vertical.interactive: true
+        GridView {
+            id: gridView
+
+            property var lastActiveFocusIndex: undefined
+
+            implicitWidth: numberColumns * implicitCellWidth
+            implicitHeight: numberRows * implicitCellHeight
+            cellWidth: width / numberColumns
+            cellHeight: height / numberRows
+            width: parent.availableWidth
+            height: parent.availableHeight
             focus: true
+            visible: model ? model.count > 0 : false
+            currentIndex: -1
+            // clip: true
 
-            GridView {
-                id: gridView
+            keyNavigationWraps: false
+            boundsBehavior: Flickable.StopAtBounds
+            snapMode: GridView.SnapToRow
+            flickDeceleration: 4000
+            highlightFollowsCurrentItem: true
+            highlightMoveDuration: 0
 
-                property var lastActiveFocusIndex: undefined
+            highlight: PlasmaExtras.Highlight {
+                visible: gridView.highlightFollowsCurrentItem && !dropArea.containsDrag
+            }
+            delegate: ItemGridDelegate {
+                showLabel: itemGrid.showLabels
+                iconColorOverride: itemGrid.setIconColorBasedOnTheme && drawerTheme.usingCustomTheme ? drawerTheme.iconColor : undefined
+                forceSymbolicIcons: itemGrid.forceSymbolicIcons
+                contentSpacing: itemGrid.cellContentSpacing
 
-                implicitWidth: numberColumns * implicitCellWidth
-                implicitHeight: numberRows * implicitCellHeight
-                cellWidth: width / numberColumns
-                cellHeight: height / numberRows
-                width: parent.availableWidth
-                height: parent.availableHeight
-                focus: true
-                visible: model ? model.count > 0 : false
-                currentIndex: -1
-                // clip: true
-
-                keyNavigationWraps: false
-                boundsBehavior: Flickable.StopAtBounds
-                snapMode: GridView.SnapToRow
-                flickDeceleration: 4000
-                highlightFollowsCurrentItem: true
-                highlightMoveDuration: 0
-
-                highlight: PlasmaExtras.Highlight {
-                    visible: gridView.highlightFollowsCurrentItem && !dropArea.containsDrag
+                DebugRect {}
+            }
+            move: Transition {
+                NumberAnimation {
+                    properties: "x,y"
+                    duration: Kirigami.Units.veryLongDuration
+                    easing.type: Easing.OutCubic
                 }
-                delegate: ItemGridDelegate {
-                    showLabel: itemGrid.showLabels
-                    iconColorOverride: itemGrid.setIconColorBasedOnTheme && drawerTheme.usingCustomTheme ? drawerTheme.iconColor : undefined
-                    forceSymbolicIcons: itemGrid.forceSymbolicIcons
-                    contentSpacing: itemGrid.cellContentSpacing
-
-                    DebugRect {}
+            }
+            displaced: Transition {
+                NumberAnimation {
+                    properties: "x,y"
+                    duration: Kirigami.Units.veryLongDuration
+                    easing.type: Easing.OutCubic
                 }
+            }
 
-                move: Transition { NumberAnimation { properties: "x,y"; duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic } }
-                displaced: Transition { NumberAnimation { properties: "x,y"; duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic } }
-
-                onModelChanged: {
+            onModelChanged: {
+                currentIndex = -1;
+                if (model && !model.actionListForRow) {
+                    // Capture model using var
+                    var m = model;
+                    m.actionListForRow = function (row) {
+                        return KickerRoles.readEntryRole(m, row, "actionList");
+                    };
+                }
+            }
+            onActiveFocusChanged: {
+                if (activeFocus) {
+                    currentIndex = lastActiveFocusIndex ?? 0;
+                } else {
+                    lastActiveFocusIndex = currentIndex;
                     currentIndex = -1;
-                    if (model && !model.actionListForRow) {
-                        // Capture model using var
-                        var m = model;
-                        m.actionListForRow = function (row) {
-                            return KickerRoles.readEntryRole(m, row, "actionList");
-                        };
-                    }
                 }
-                onActiveFocusChanged: {
-                    if (activeFocus) {
-                        currentIndex = lastActiveFocusIndex ?? 0;
-                    } else {
-                        lastActiveFocusIndex = currentIndex;
-                        currentIndex = -1;
+            }
+            Keys.onPressed: function (event) {
+                function accept(event) {
+                    // Take focus on forwarded key events
+                    if (!gridView.activeFocus) {
+                        gridView.forceActiveFocus();
                     }
-                }
-                Keys.onPressed: function (event) {
-                    function accept(event) {
-                        // Take focus on forwarded key events
-                        if (!gridView.activeFocus) {
-                            gridView.forceActiveFocus();
-                        }
-                        event.accepted = true;
-                    }
-
-                    // Returns true if nothing was previously selected
-                    function ensureSelection(event) {
-                        if (currentIndex == -1) {
-                            currentIndex = 0;
-                            accept(event);
-                            return true;
-                        }
-                        return false;
-                    }
-
-                    switch (event.key) {
-                    case Qt.Key_Up:
-                        if (!ensureSelection(event) && currentRow() != 0) {
-                            accept(event);
-                            moveCurrentIndexUp();
-                            positionViewAtIndex(currentIndex, GridView.Contain);
-                        }
-                        break;
-                    case Qt.Key_Down:
-                        if (!ensureSelection(event) && currentRow() < itemGrid.lastRow()) {
-                            // moveCurrentIndexDown() doesn't handle spatial nav down into partial rows.
-                            accept(event);
-                            var columns = Math.floor(width / cellWidth);
-                            var newIndex = currentIndex + columns;
-                            currentIndex = Math.min(newIndex, count - 1);
-                            positionViewAtIndex(currentIndex, GridView.Contain);
-                        }
-                        break;
-                    case Qt.Key_Left:
-                        if (!ensureSelection(event) && !(event.modifiers & Qt.ControlModifier) && currentCol() != 0) {
-                            accept(event);
-                            moveCurrentIndexLeft();
-                        }
-                        break;
-                    case Qt.Key_Right:
-                        if (!ensureSelection(event) && !(event.modifiers & Qt.ControlModifier) && currentCol() != numberColumns - 1 && currentIndex != count - 1) {
-                            accept(event);
-                            moveCurrentIndexRight();
-                        }
-                        break;
-                    case Qt.Key_PageUp:
-                        if (currentRow() != 0) {
-                            accept(event);
-                            trySelect(currentRow() - rowsInPage, currentCol());
-                            positionViewAtIndex(currentIndex, GridView.Beginning);
-                        }
-                        break;
-                    case Qt.Key_PageDown:
-                        if (currentRow() != numberRows - 1) {
-                            accept(event);
-                            trySelect(currentRow() + numberRows, currentCol());
-                            positionViewAtIndex(currentIndex, GridView.Beginning);
-                        }
-                        break;
-                    case Qt.Key_Menu:
-                        if (currentItem && currentItem.hasActionList) {
-                            accept(event);
-                            openActionMenu(currentItem.x, currentItem.y, currentItem.getActionList());
-                        }
-                        break;
-                    case Qt.Key_Enter:
-                    case Qt.Key_Return:
-                        if (currentIndex != -1) {
-                            accept(event);
-                            itemGrid.trigger(currentIndex);
-                        }
-                        break;
-                    }
+                    event.accepted = true;
                 }
 
-                DropArea {
-                    id: dropArea
-                    anchors.fill: parent
-               
-                    onDragMove: function (event) {
-                        var cPos = mapToItem(gridView.contentItem, event.x, event.y);
-                        var item = gridView.itemAt(cPos.x, cPos.y);
-               
-                        if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
-                            item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
+                // Returns true if nothing was previously selected
+                function ensureSelection(event) {
+                    if (currentIndex == -1) {
+                        currentIndex = 0;
+                        accept(event);
+                        return true;
+                    }
+                    return false;
+                }
+
+                switch (event.key) {
+                case Qt.Key_Up:
+                    if (!ensureSelection(event) && currentRow() != 0) {
+                        accept(event);
+                        moveCurrentIndexUp();
+                        positionViewAtIndex(currentIndex, GridView.Contain);
+                    }
+                    break;
+                case Qt.Key_Down:
+                    if (!ensureSelection(event) && currentRow() < itemGrid.lastRow()) {
+                        // moveCurrentIndexDown() doesn't handle spatial nav down into partial rows.
+                        accept(event);
+                        var columns = Math.floor(width / cellWidth);
+                        var newIndex = currentIndex + columns;
+                        currentIndex = Math.min(newIndex, count - 1);
+                        positionViewAtIndex(currentIndex, GridView.Contain);
+                    }
+                    break;
+                case Qt.Key_Left:
+                    if (!ensureSelection(event) && !(event.modifiers & Qt.ControlModifier) && currentCol() != 0) {
+                        accept(event);
+                        moveCurrentIndexLeft();
+                    }
+                    break;
+                case Qt.Key_Right:
+                    if (!ensureSelection(event) && !(event.modifiers & Qt.ControlModifier) && currentCol() != numberColumns - 1 && currentIndex != count - 1) {
+                        accept(event);
+                        moveCurrentIndexRight();
+                    }
+                    break;
+                case Qt.Key_PageUp:
+                    if (currentRow() != 0) {
+                        accept(event);
+                        trySelect(currentRow() - rowsInPage, currentCol());
+                        positionViewAtIndex(currentIndex, GridView.Beginning);
+                    }
+                    break;
+                case Qt.Key_PageDown:
+                    if (currentRow() != numberRows - 1) {
+                        accept(event);
+                        trySelect(currentRow() + numberRows, currentCol());
+                        positionViewAtIndex(currentIndex, GridView.Beginning);
+                    }
+                    break;
+                case Qt.Key_Menu:
+                    if (currentItem && currentItem.hasActionList) {
+                        accept(event);
+                        openActionMenu(currentItem.x, currentItem.y, currentItem.getActionList());
+                    }
+                    break;
+                case Qt.Key_Enter:
+                case Qt.Key_Return:
+                    if (currentIndex != -1) {
+                        accept(event);
+                        itemGrid.trigger(currentIndex);
+                    }
+                    break;
+                }
+            }
+
+            DropArea {
+                id: dropArea
+
+                anchors.fill: parent
+
+                onDragMove: function (event) {
+                    var cPos = mapToItem(gridView.contentItem, event.x, event.y);
+                    var item = gridView.itemAt(cPos.x, cPos.y);
+
+                    if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
+                        item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
+                    }
+                }
+            }
+            MouseArea {
+                id: mouseArea
+
+                property int pressX: -1
+                property int pressY: -1
+
+                function updatePositionProperties(x, y) {
+                    var cPos = mapToItem(gridView.contentItem, x, y);
+                    var index = gridView.indexAt(cPos.x, cPos.y);
+                    gridView.currentIndex = index;
+                    //itemGrid.focus = true;
+
+                    return index;
+                }
+
+                anchors.fill: parent
+                anchors.bottomMargin: 2 // Prevents autoscrolling down when mouse at bottom of grid
+
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                enabled: itemGrid.enabled
+                hoverEnabled: enabled
+
+                onPressed: function (mouse) {
+                    mouse.accepted = true;
+                    updatePositionProperties(mouse.x, mouse.y);
+                    itemGrid.focus = true;
+                    pressX = mouse.x;
+                    pressY = mouse.y;
+
+                    if (mouse.button == Qt.RightButton) {
+                        if (gridView.currentItem && gridView.currentItem.hasActionList) {
+                            openActionMenu(mouse.x, mouse.y, gridView.currentItem.getActionList());
                         }
                     }
                 }
-
-                MouseArea {
-                    id: mouseArea
-
-                    property int pressX: -1
-                    property int pressY: -1
-
-                    function updatePositionProperties(x, y) {
-                        var cPos = mapToItem(gridView.contentItem, x, y);
-                        var index = gridView.indexAt(cPos.x, cPos.y);
-                        gridView.currentIndex = index;
-                        //itemGrid.focus = true;
-
-                        return index;
-                    }
-
-                    anchors.fill: parent
-                    anchors.bottomMargin: 2 // Prevents autoscrolling down when mouse at bottom of grid
-
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    enabled: itemGrid.enabled
-                    hoverEnabled: enabled
-
-                    onPressed: function (mouse) {
-                        mouse.accepted = true;
-                        updatePositionProperties(mouse.x, mouse.y);
-                        itemGrid.focus = true;
-                        pressX = mouse.x;
-                        pressY = mouse.y;
-
+                onReleased: function (mouse) {
+                    mouse.accepted = true;
+                    itemGrid.focus = true;
+                    if (gridView.currentItem) {
+                        itemGrid.trigger(gridView.currentIndex);
+                    } else if (!dragHelper.dragging) {
+                        // TODO - pass mouse events down to root instead
                         if (mouse.button == Qt.RightButton) {
-                            if (gridView.currentItem && gridView.currentItem.hasActionList) {
-                                openActionMenu(mouse.x, mouse.y, gridView.currentItem.getActionList());
-                            }
+                            var cpos = mapToItem(root.content, mouse.x, mouse.y);
+                            root.openActionMenu(cpos.x, cpos.y);
+                        } else {
+                            root.leave();
                         }
                     }
-                    onReleased: function (mouse) {
-                        mouse.accepted = true;
-                        itemGrid.focus = true;
-                        if (gridView.currentItem) {
-                            itemGrid.trigger(gridView.currentIndex);
-                        } else if (!dragHelper.dragging) {
-                            // TODO - pass mouse events down to root instead
-                            if (mouse.button == Qt.RightButton) {
-                                var cpos = mapToItem(root.content, mouse.x, mouse.y);
-                                root.openActionMenu(cpos.x, cpos.y);
+
+                    pressX = -1;
+                    pressY = -1;
+                }
+                onPressAndHold: function (mouse) {
+                    if (!dragEnabled) {
+                        pressX = -1;
+                        pressY = -1;
+                        return;
+                    }
+
+                    var cPos = mapToItem(gridView.contentItem, mouse.x, mouse.y);
+                    var item = gridView.itemAt(cPos.x, cPos.y);
+
+                    if (!item) {
+                        return;
+                    }
+
+                    if (!dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
+                        kicker.dragSource = item;
+                        //dragHelper.startDrag(kicker, item.url, item.icon);
+                        //item.displayBox.Drag.active = true;
+                    }
+
+                    pressX = -1;
+                    pressY = -1;
+                }
+                onPositionChanged: function (mouse) {
+                    updatePositionProperties(mouse.x, mouse.y);
+
+                    if (gridView.currentIndex != -1 && currentItem && currentItem.m != null) {
+                        if (dragEnabled && pressX != -1 && dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
+                            if ("pluginName" in currentItem.m) {
+                                dragHelper.startDrag(kicker, currentItem.url, currentItem.icon, "text/x-plasmoidservicename", currentItem.m.pluginName);
                             } else {
-                                root.leave();
+                                dragHelper.startDrag(kicker, currentItem.url, currentItem.icon);
                             }
+
+                            kicker.dragSource = currentItem;
+
+                            pressX = -1;
+                            pressY = -1;
+                        }
+                    }
+                }
+                onContainsMouseChanged: {
+                    if (!containsMouse) {
+                        if (!actionMenu.opened) {
+                            gridView.currentIndex = -1;
                         }
 
                         pressX = -1;
                         pressY = -1;
-                    }
-                    onPressAndHold: function (mouse) {
-                        if (!dragEnabled) {
-                            pressX = -1;
-                            pressY = -1;
-                            return;
-                        }
-
-                        var cPos = mapToItem(gridView.contentItem, mouse.x, mouse.y);
-                        var item = gridView.itemAt(cPos.x, cPos.y);
-
-                        if (!item) {
-                            return;
-                        }
-
-                        if (!dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
-                            kicker.dragSource = item;
-                            //dragHelper.startDrag(kicker, item.url, item.icon);
-                            //item.displayBox.Drag.active = true;
-                        }
-
-                        pressX = -1;
-                        pressY = -1;
-                    }
-                    onPositionChanged: function (mouse) {
-                        updatePositionProperties(mouse.x, mouse.y);
-
-                        if (gridView.currentIndex != -1 && currentItem && currentItem.m != null) {
-                            if (dragEnabled && pressX != -1 && dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
-                                if ("pluginName" in currentItem.m) {
-                                    dragHelper.startDrag(kicker, currentItem.url, currentItem.icon, "text/x-plasmoidservicename", currentItem.m.pluginName);
-                                } else {
-                                    dragHelper.startDrag(kicker, currentItem.url, currentItem.icon);
-                                }
-
-                                kicker.dragSource = currentItem;
-
-                                pressX = -1;
-                                pressY = -1;
-                            }
-                        }
-                    }
-                    onContainsMouseChanged: {
-                        if (!containsMouse) {
-                            if (!actionMenu.opened) {
-                                gridView.currentIndex = -1;
-                            }
-
-                            pressX = -1;
-                            pressY = -1;
-                            //hoverEnabled = false;
-                        }
+                        //hoverEnabled = false;
                     }
                 }
             }
         }
-    //}
+    }
 }
