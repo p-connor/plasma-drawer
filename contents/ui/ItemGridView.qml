@@ -22,7 +22,7 @@ import QtQuick.Controls
 import "../code/kickerRoles.js" as KickerRoles
 
 import "../code/tools.js" as Tools
-import org.kde.draganddrop
+//import org.kde.draganddrop
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrolsaddons
 
@@ -305,16 +305,97 @@ FocusScope {
             DropArea {
                 id: dropArea
 
+                property int placeholderIndex: -1
+                property int hoveredFolderIndex: -1
+                property bool hoveringFolderSweetSpot: false
+
                 anchors.fill: parent
 
-                onDragMove: function (event) {
+                onEntered: function (event) {
+                    //console.log("Entered");
+                    // TODO validate
                     var cPos = mapToItem(gridView.contentItem, event.x, event.y);
-                    var item = gridView.itemAt(cPos.x, cPos.y);
+                    var index = gridView.indexAt(cPos.x, cPos.y);
+                    var targetIndex = index === -1 ? model.count : index;
 
-                    if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
-                        item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
+                    model.insert(targetIndex, {
+                        display: "placeholder"
+                    });
+                    placeholderIndex = targetIndex;
+                }
+                onPositionChanged: function (event) {
+                    var cPos = mapToItem(gridView.contentItem, event.x, event.y);
+                    var index = gridView.indexAt(cPos.x, cPos.y);
+
+                    if (index !== -1 && model.get(index)._folderId) {
+                        //console.log("Folder! " + model.get(index)._folderId);
+                        var folderIcon = gridView.itemAtIndex(index).displayBox;
+                        var inSweetSpot = folderIcon.contains(folderIcon.mapFromItem(dropArea, event.x, event.y));
+                        if (inSweetSpot !== hoveringFolderSweetSpot) {
+                            //console.log("contains: " + inSweetSpot);
+                            hoveringFolderSweetSpot = inSweetSpot;
+                            dwellTimer.restart();
+                            dragProxy.width = dragProxy.width / 2;
+                        }
+                        hoveredFolderIndex = index;
+                        dwellTimer.start();
+                        return;
+                    } else {
+                        dwellTimer.stop();
+                    }
+
+                    var targetIndex = index === -1 ? model.count - 1 : index;
+                    if (targetIndex !== placeholderIndex) {
+                        //console.log("moving placeholder " + placeholderIndex + " to item " + targetIndex);
+                        model.moveRow(placeholderIndex, targetIndex);
+                        placeholderIndex = targetIndex;
                     }
                 }
+                onDropped: function (event) {
+                    model.set(placeholderIndex, dragProxy.entryData);
+                    dwellTimer.stop();
+                }
+                onExited: function (event) {
+                    model.remove(placeholderIndex);
+                    dwellTimer.stop();
+                    //console.log("Exited");
+                }
+
+                Timer {
+                    id: dwellTimer
+
+                    interval: 600
+
+                    onTriggered: {
+                        if (dropArea.hoveredFolderIndex >= 0) {
+                            if (dropArea.hoveringFolderSweetSpot) {
+                                appsGrid.tryEnterDirectory(dropArea.hoveredFolderIndex);
+                                dropArea.hoveredFolderIndex = -1;
+                            } else {
+                                model.moveRow(dropArea.placeholderIndex, dropArea.hoveredFolderIndex);
+                                dropArea.placeholderIndex = dropArea.hoveredFolderIndex;
+                            }
+                            dropArea.hoveredFolderIndex = -1;
+                        }
+                    }
+                }
+
+                // onDragEnter: function (event) {
+                //     console.log("Entered");
+                // }
+                //
+                // onDragMove: function (event) {
+                //     var cPos = mapToItem(gridView.contentItem, event.x, event.y);
+                //     var item = gridView.itemAt(cPos.x, cPos.y);
+                //
+                //     if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
+                //         item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
+                //     }
+                // }
+                //
+                // onDragLeave: function (event) {
+                //     console.log("Exited");
+                // }
             }
             MouseArea {
                 id: mouseArea
@@ -356,7 +437,7 @@ FocusScope {
                     itemGrid.focus = true;
                     if (gridView.currentItem) {
                         itemGrid.trigger(gridView.currentIndex);
-                    } else if (!dragHelper.dragging) {
+                    } else {//if (!dragHelper.dragging) {
                         // TODO - pass mouse events down to root instead
                         if (mouse.button == Qt.RightButton) {
                             var cpos = mapToItem(root.content, mouse.x, mouse.y);
@@ -370,12 +451,12 @@ FocusScope {
                     pressY = -1;
                 }
                 onPressAndHold: function (mouse) {
-                    if (!dragEnabled) {
-                        pressX = -1;
-                        pressY = -1;
-                        return;
-                    }
-
+                    // if (!dragEnabled) {
+                    //     pressX = -1;
+                    //     pressY = -1;
+                    //     return;
+                    // }
+                    //
                     var cPos = mapToItem(gridView.contentItem, mouse.x, mouse.y);
                     var item = gridView.itemAt(cPos.x, cPos.y);
 
@@ -383,32 +464,42 @@ FocusScope {
                         return;
                     }
 
-                    if (!dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
-                        kicker.dragSource = item;
-                        //dragHelper.startDrag(kicker, item.url, item.icon);
-                        //item.displayBox.Drag.active = true;
-                    }
+                    item.displayBox.grabToImage(function (result) {
+                        dragProxy.Drag.imageSource = result.url;
+                        dragProxy.Drag.active = true;
+                        dragProxy.Drag.hotSpot.x = item.displayBox.width / 2;
+                        dragProxy.Drag.hotSpot.y = item.displayBox.height / 2;
+                        dragProxy.entryData = JSON.parse(JSON.stringify(model.get(item.itemIndex)));
+                        model.remove(item.itemIndex);
+                    });
 
-                    pressX = -1;
-                    pressY = -1;
+                //
+                // if (!dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
+                //     kicker.dragSource = item;
+                //     //dragHelper.startDrag(kicker, item.url, item.icon);
+                //     //item.displayBox.Drag.active = true;
+                // }
+                //
+                // pressX = -1;
+                // pressY = -1;
                 }
                 onPositionChanged: function (mouse) {
                     updatePositionProperties(mouse.x, mouse.y);
 
-                    if (gridView.currentIndex != -1 && currentItem && currentItem.m != null) {
-                        if (dragEnabled && pressX != -1 && dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
-                            if ("pluginName" in currentItem.m) {
-                                dragHelper.startDrag(kicker, currentItem.url, currentItem.icon, "text/x-plasmoidservicename", currentItem.m.pluginName);
-                            } else {
-                                dragHelper.startDrag(kicker, currentItem.url, currentItem.icon);
-                            }
-
-                            kicker.dragSource = currentItem;
-
-                            pressX = -1;
-                            pressY = -1;
-                        }
-                    }
+                // if (gridView.currentIndex != -1 && currentItem && currentItem.m != null) {
+                //     if (dragEnabled && pressX != -1 && dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
+                //         if ("pluginName" in currentItem.m) {
+                //             dragHelper.startDrag(kicker, currentItem.url, currentItem.icon, "text/x-plasmoidservicename", currentItem.m.pluginName);
+                //         } else {
+                //             dragHelper.startDrag(kicker, currentItem.url, currentItem.icon);
+                //         }
+                //
+                //         kicker.dragSource = currentItem;
+                //
+                //         pressX = -1;
+                //         pressY = -1;
+                //     }
+                // }
                 }
                 onContainsMouseChanged: {
                     if (!containsMouse) {

@@ -156,29 +156,29 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         // anchors.verticalCenter: parent.verticalCenter - (showLabel ? label.height / 2 : 0)
         color: "transparent"
-        Drag.active: dragHandler.active
-        Drag.keys: ["grid-item"]
-        Drag.hotSpot.x: width / 2
-        Drag.hotSpot.y: height / 2
-
-        Drag.onActiveChanged: {
-            if (Drag.active) {
-                dropAnimation.stop();
-                var globalPos = displayBox.mapToItem(Overlay.overlay, 0, 0);
-                displayBox.anchors.horizontalCenter = undefined;
-                displayBox.anchors.verticalCenter = undefined;
-                displayBox.parent = Overlay.overlay;
-                displayBox.x = globalPos.x;
-                displayBox.y = globalPos.y;
-            } else {
-                var localTargetX = (item.width - displayBox.width) / 2;
-                var localTargetY = (item.height - displayBox.height) / 2 + displayBox.anchors.verticalCenterOffset;
-                var overlayTarget = item.mapToItem(Overlay.overlay, localTargetX, localTargetY);
-                animX.to = overlayTarget.x;
-                animY.to = overlayTarget.y;
-                dropAnimation.start();
-            }
-        }
+        // Drag.active: dragHandler.active
+        // Drag.keys: ["grid-item"]
+        // Drag.hotSpot.x: width / 2
+        // Drag.hotSpot.y: height / 2
+        //
+        // Drag.onActiveChanged: {
+        //     if (Drag.active) {
+        //         dropAnimation.stop();
+        //         var globalPos = displayBox.mapToItem(Overlay.overlay, 0, 0);
+        //         displayBox.anchors.horizontalCenter = undefined;
+        //         displayBox.anchors.verticalCenter = undefined;
+        //         displayBox.parent = Overlay.overlay;
+        //         displayBox.x = globalPos.x;
+        //         displayBox.y = globalPos.y;
+        //     } else {
+        //         var localTargetX = (item.width - displayBox.width) / 2;
+        //         var localTargetY = (item.height - displayBox.height) / 2 + displayBox.anchors.verticalCenterOffset;
+        //         var overlayTarget = item.mapToItem(Overlay.overlay, localTargetX, localTargetY);
+        //         animX.to = overlayTarget.x;
+        //         animY.to = overlayTarget.y;
+        //         dropAnimation.start();
+        //     }
+        // }
 
         ParallelAnimation {
             id: dropAnimation
@@ -206,9 +206,9 @@ Item {
                 easing.type: Easing.OutCubic
             }
         }
-        DragHandler {
-            id: dragHandler
-        }
+        // DragHandler {
+        //     id: dragHandler
+        // }
 
         // Load either icon or directory view
         Loader {
