@@ -193,14 +193,14 @@ FocusScope {
             move: Transition {
                 NumberAnimation {
                     properties: "x,y"
-                    duration: Kirigami.Units.veryLongDuration
+                    duration: Kirigami.Units.veryLongDuration / plasmoid.configuration.animationSpeedMultiplier
                     easing.type: Easing.OutCubic
                 }
             }
             displaced: Transition {
                 NumberAnimation {
                     properties: "x,y"
-                    duration: Kirigami.Units.veryLongDuration
+                    duration: Kirigami.Units.veryLongDuration / plasmoid.configuration.animationSpeedMultiplier
                     easing.type: Easing.OutCubic
                 }
             }
@@ -306,8 +306,6 @@ FocusScope {
                 id: dropArea
 
                 property int placeholderIndex: -1
-                property int hoveredFolderIndex: -1
-                property bool hoveringFolderSweetSpot: false
 
                 anchors.fill: parent
 
@@ -318,65 +316,130 @@ FocusScope {
                     var index = gridView.indexAt(cPos.x, cPos.y);
                     var targetIndex = index === -1 ? model.count : index;
 
-                    model.insert(targetIndex, {
-                        display: "placeholder"
-                    });
+                    model.insert(targetIndex, {});
                     placeholderIndex = targetIndex;
                 }
                 onPositionChanged: function (event) {
                     var cPos = mapToItem(gridView.contentItem, event.x, event.y);
                     var index = gridView.indexAt(cPos.x, cPos.y);
+                    var cellPos = Qt.point(gridView.cellWidth * (index % itemGrid.numberColumns), gridView.cellHeight * (Math.floor(index / itemGrid.numberColumns)));
+                    //var pos = item.mapFromItem(dropArea, event.x, event.y);
+                    var relPos = Qt.point(event.x - cellPos.x, event.y - cellPos.y);
+
+                    var targetIndex = index;
+                    var inSweetSpot = false;
+                    if (index === -1) {
+                        // When below all entries
+                        targetIndex = model.count - 1;
+                    } else if (relPos.x > gridView.cellWidth / 2) {
+                        if ((index + 1) % numberColumns !== 0) {
+                            // Only move over when hovering left side, besides for items on right edge
+                            targetIndex = index + 1;
+                        }
+                    }
+                    var inSweetSpot = relPos.x > gridView.cellWidth / 4 && relPos.x < (gridView.cellWidth * 3 / 4) && relPos.y > gridView.cellHeight / 4 && relPos.y < (gridView.cellHeight * 3 / 4);
+                    // var inSweetSpot = displayBox.contains(displayBox.mapFromItem(dropArea, event.x, event.y));
 
                     if (index !== -1 && model.get(index)._folderId) {
-                        //console.log("Folder! " + model.get(index)._folderId);
-                        var folderIcon = gridView.itemAtIndex(index).displayBox;
-                        var inSweetSpot = folderIcon.contains(folderIcon.mapFromItem(dropArea, event.x, event.y));
-                        if (inSweetSpot !== hoveringFolderSweetSpot) {
-                            //console.log("contains: " + inSweetSpot);
-                            hoveringFolderSweetSpot = inSweetSpot;
-                            dwellTimer.restart();
-                            dragProxy.width = dragProxy.width / 2;
+                        if (inSweetSpot) {
+                            if (!sweetSpotDwellTimer.running) {
+                                sweetSpotDwellTimer.startOnIndex(index);
+                            }
+                            if (gapDwellTimer.running) {
+                                gapDwellTimer.stop();
+                            }
+                        } else {
+                            if (!gapDwellTimer.running || (gapDwellTimer.running && gapDwellTimer.targetIndex !== targetIndex)) {
+                                gapDwellTimer.startOnIndex(targetIndex);
+                            }
+                            if (sweetSpotDwellTimer.running) {
+                                sweetSpotDwellTimer.stop();
+                            }
                         }
-                        hoveredFolderIndex = index;
-                        dwellTimer.start();
                         return;
-                    } else {
-                        dwellTimer.stop();
+                    }
+                    if (gapDwellTimer.running || sweetSpotDwellTimer.running) {
+                        gapDwellTimer.stop();
+                        sweetSpotDwellTimer.stop();
                     }
 
-                    var targetIndex = index === -1 ? model.count - 1 : index;
-                    if (targetIndex !== placeholderIndex) {
-                        //console.log("moving placeholder " + placeholderIndex + " to item " + targetIndex);
+                    
+                    if (targetIndex !== placeholderIndex && !inSweetSpot) {
                         model.moveRow(placeholderIndex, targetIndex);
                         placeholderIndex = targetIndex;
                     }
                 }
                 onDropped: function (event) {
                     model.set(placeholderIndex, dragProxy.entryData);
-                    dwellTimer.stop();
+                    sweetSpotDwellTimer.stop();
+                    gapDwellTimer.stop();
                 }
                 onExited: function (event) {
                     model.remove(placeholderIndex);
-                    dwellTimer.stop();
-                    //console.log("Exited");
+                    sweetSpotDwellTimer.stop();
+                    gapDwellTimer.stop();
                 }
 
                 Timer {
-                    id: dwellTimer
+                    id: sweetSpotDwellTimer
 
-                    interval: 600
+                    property int targetIndex: -1
+                    property var targetItem: null
+
+                    function startOnIndex(index) {
+                        targetItem = gridView.itemAtIndex(index);
+                        if (targetItem === null) {
+                            return;
+                        }
+                        var dpos = gridView.contentItem.mapFromItem(targetItem, targetItem.displayBox.x, targetItem.displayBox.y);
+                        dwellHighlight.width = targetItem.displayBox.width;
+                        dwellHighlight.height = targetItem.displayBox.height;
+
+                        dwellHighlight.x = dpos.x;
+                        dwellHighlight.y = dpos.y;
+                        dwellHighlight.opacity = 0;
+                        targetIndex = index;
+                        restart();
+                    }
+
+                    interval: Kirigami.Units.longDuration * 4
 
                     onTriggered: {
-                        if (dropArea.hoveredFolderIndex >= 0) {
-                            if (dropArea.hoveringFolderSweetSpot) {
-                                appsGrid.tryEnterDirectory(dropArea.hoveredFolderIndex);
-                                dropArea.hoveredFolderIndex = -1;
-                            } else {
-                                model.moveRow(dropArea.placeholderIndex, dropArea.hoveredFolderIndex);
-                                dropArea.placeholderIndex = dropArea.hoveredFolderIndex;
-                            }
-                            dropArea.hoveredFolderIndex = -1;
-                        }
+                        appsGrid.tryEnterDirectory(targetIndex);
+                    }
+                }
+                Rectangle {
+                    id: dwellHighlight
+
+                    color: "white"
+                    opacity: 0
+                    radius: width / 4
+                    visible: sweetSpotDwellTimer.running
+
+                    OpacityAnimator {
+                        target: dwellHighlight
+                        running: sweetSpotDwellTimer.running
+                        from: 0.05
+                        to: 0.3
+                        easing.type: Easing.InCubic
+                        duration: sweetSpotDwellTimer.interval
+                    }
+                }
+                Timer {
+                    id: gapDwellTimer
+
+                    property int targetIndex: -1
+
+                    function startOnIndex(index) {
+                        targetIndex = index;
+                        restart();
+                    }
+
+                    interval: Kirigami.Units.longDuration * 1
+
+                    onTriggered: {
+                        model.moveRow(dropArea.placeholderIndex, targetIndex);
+                        dropArea.placeholderIndex = targetIndex;
                     }
                 }
 

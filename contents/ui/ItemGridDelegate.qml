@@ -180,32 +180,32 @@ Item {
         //     }
         // }
 
-        ParallelAnimation {
-            id: dropAnimation
-
-            onFinished: {
-                displayBox.parent = item;
-                displayBox.anchors.horizontalCenter = displayBox.parent.horizontalCenter;
-                displayBox.anchors.verticalCenter = displayBox.parent.verticalCenter;
-            }
-
-            NumberAnimation {
-                id: animX
-
-                target: displayBox
-                property: "x"
-                duration: Kirigami.Units.shortDuration
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                id: animY
-
-                target: displayBox
-                property: "y"
-                duration: Kirigami.Units.shortDuration
-                easing.type: Easing.OutCubic
-            }
-        }
+        // ParallelAnimation {
+        //     id: dropAnimation
+        //
+        //     onFinished: {
+        //         displayBox.parent = item;
+        //         displayBox.anchors.horizontalCenter = displayBox.parent.horizontalCenter;
+        //         displayBox.anchors.verticalCenter = displayBox.parent.verticalCenter;
+        //     }
+        //
+        //     NumberAnimation {
+        //         id: animX
+        //
+        //         target: displayBox
+        //         property: "x"
+        //         duration: Kirigami.Units.shortDuration
+        //         easing.type: Easing.OutCubic
+        //     }
+        //     NumberAnimation {
+        //         id: animY
+        //
+        //         target: displayBox
+        //         property: "y"
+        //         duration: Kirigami.Units.shortDuration
+        //         easing.type: Easing.OutCubic
+        //     }
+        // }
         // DragHandler {
         //     id: dragHandler
         // }
