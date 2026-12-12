@@ -327,16 +327,21 @@ FocusScope {
                     var relPos = Qt.point(event.x - cellPos.x, event.y - cellPos.y);
 
                     var targetIndex = index;
-                    var inSweetSpot = false;
                     if (index === -1) {
                         // When below all entries
                         targetIndex = model.count - 1;
                     } else if (relPos.x > gridView.cellWidth / 2) {
-                        if ((index + 1) % numberColumns !== 0 && index !== model.count - 1) {
-                            // Only move over when hovering left side, besides for items on right edge
+                        // Right half
+                        if (placeholderIndex > index && (index + 1) % numberColumns !== 0 && index !== model.count - 1) {
                             targetIndex = index + 1;
+                        }                         
+                    } else {
+                        // Left half
+                        if (placeholderIndex < index && (index % numberColumns !== 0) && index !== 0) {
+                            targetIndex = index - 1;
                         }
                     }
+                    var inSweetSpot = false;
                     var inSweetSpot = relPos.x > gridView.cellWidth / 4 && relPos.x < (gridView.cellWidth * 3 / 4) && relPos.y > gridView.cellHeight / 4 && relPos.y < (gridView.cellHeight * 3 / 4);
                     // var inSweetSpot = displayBox.contains(displayBox.mapFromItem(dropArea, event.x, event.y));
 
