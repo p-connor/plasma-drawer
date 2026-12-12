@@ -332,7 +332,7 @@ FocusScope {
                         // When below all entries
                         targetIndex = model.count - 1;
                     } else if (relPos.x > gridView.cellWidth / 2) {
-                        if ((index + 1) % numberColumns !== 0) {
+                        if ((index + 1) % numberColumns !== 0 && index !== model.count - 1) {
                             // Only move over when hovering left side, besides for items on right edge
                             targetIndex = index + 1;
                         }
@@ -362,9 +362,8 @@ FocusScope {
                         gapDwellTimer.stop();
                         sweetSpotDwellTimer.stop();
                     }
-
                     
-                    if (targetIndex !== placeholderIndex && !inSweetSpot) {
+                    if (index !== placeholderIndex && targetIndex !== placeholderIndex && !inSweetSpot) {
                         model.moveRow(placeholderIndex, targetIndex);
                         placeholderIndex = targetIndex;
                     }
