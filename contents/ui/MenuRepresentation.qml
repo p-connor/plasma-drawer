@@ -46,7 +46,7 @@ AdaptiveDialog {
     function reset() {
         searchField.text = "";
         appsGridView.returnToRootDirectory(false);
-        searchField.focus = false;
+        topBox.focus = false;
         content.focus = false;
         systemActionsGrid.focus = false;
     }
@@ -107,12 +107,12 @@ AdaptiveDialog {
         LayoutMirroring.enabled: Qt.application.layoutDirection == Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
         implicitWidth: Math.max(content.implicitWidth, systemActionsGrid.implicitWidth)
-        implicitHeight: content.implicitHeight + (contentSpacing * 2) + (searchField.visible ? searchField.implicitHeight + contentSpacing : 0) + (dragOutZone.visible ? dragOutZone.implicitHeight + contentSpacing : 0) + (systemActionsGrid.visible ? systemActionsGrid.implicitHeight + contentSpacing : 0)
+        implicitHeight: content.implicitHeight + (contentSpacing * 2) + (topBox.visible ? topBox.implicitHeight + contentSpacing : 0) + (systemActionsGrid.visible ? systemActionsGrid.implicitHeight + contentSpacing : 0)
         Keys.forwardTo: [content.currentItem, searchField]
 
         Keys.onPressed: function (event) {
             if (event.key == Qt.Key_Escape) {
-                if (searchField.focus || content.focus || systemActionsGrid.focus) {
+                if (topBox.focus || content.focus || systemActionsGrid.focus) {
                     reset();
                 } else {
                     root.leave();
@@ -121,75 +121,73 @@ AdaptiveDialog {
             }
         }
 
-        SearchBar {
-            id: searchField
+        StackView {
+            id: topBox
 
-            visible: plasmoid.configuration.showSearch && !dragOutZone.visible
-            enabled: visible
+            property bool draggingInFolder: dragProxy.Drag.active && !appsGridView.isAtRoot
+
+            visible: plasmoid.configuration.showSearch || draggingInFolder
+            width: rootContentArea.searchWidth - Kirigami.Units.gridUnit * (rootContentArea.implicitWidth > rootContentArea.maxSearchWidth ? 6 : 2)
+            implicitHeight: searchField.implicitHeight
             activeFocusOnTab: true
-            width: rootContentArea.searchWidth + (leftInset * 2) - Kirigami.Units.gridUnit * (rootContentArea.implicitWidth > rootContentArea.maxSearchWidth ? 6 : 2)
+            replaceEnter: null
+            replaceExit: null
 
-            onTextChanged: {
-                runnerModel.query = text;
-            }
-            Keys.onPressed: function (event) {
-                // TODO: replace with key forwarding to content Keys.forwardTo
-                if (searching && (event.key == Qt.Key_Enter || event.key == Qt.Key_Return)) {
-                    event.accepted = true;
-                    // Pass focus to content who should handle onReleased
-                    content.currentItem.forceActiveFocus();
-                    return;
+            initialItem: Item {
+                SearchBar {
+                    id: searchField
+
+                    enabled: visible
+                    width: parent.width + (leftInset * 2)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    focus: true
+
+                    onTextChanged: {
+                        runnerModel.query = text;
+                    }
+                    Keys.onPressed: function (event) {
+                        // TODO: replace with key forwarding to content Keys.forwardTo
+                        if (searching && (event.key == Qt.Key_Enter || event.key == Qt.Key_Return)) {
+                            event.accepted = true;
+                            // Pass focus to content who should handle onReleased
+                            content.currentItem.forceActiveFocus();
+                            return;
+                        }
+                    }
+                    Keys.onUpPressed: function (event) {
+                        nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason);
+                    }
+                    Keys.onDownPressed: function (event) {
+                        nextItemInFocusChain(true).forceActiveFocus(Qt.FocusReason);
+                    }
+
+                    DebugRect {}
                 }
             }
-            Keys.onUpPressed: function (event) {
-                nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason);
-            }
-            Keys.onDownPressed: function (event) {
-                nextItemInFocusChain(true).forceActiveFocus(Qt.FocusReason);
-            }
 
             anchors {
                 top: parent.top
                 topMargin: rootContentArea.contentSpacing
                 horizontalCenter: parent.horizontalCenter
             }
-            DebugRect {}
-        }
-        Rectangle {
-            id: dragOutZone
-            
-            anchors {
-                top: parent.top
-                topMargin: rootContentArea.contentSpacing
-                horizontalCenter: parent.horizontalCenter
+            Component {
+                id: dragOutZoneComponent
+
+                DragOutZone {
+                    id: dragOutZone
+
+                    onTriggered: function () {
+                        appsGridView.tryExitDirectory();
+                    }
+                }
             }
-            width: rootContentArea.searchWidth - Kirigami.Units.gridUnit * (rootContentArea.implicitWidth > rootContentArea.maxSearchWidth ? 6 : 2)
-            implicitHeight: searchField.height * 0.85
-            radius: height / 4
-            color: drawerTheme.colorWithAlpha(drawerTheme.textColor, .15)
-            visible: dragProxy.Drag.active && !appsGridView.isAtRoot
-
-            // Label {
-            //     anchors.centerIn: parent
-            //     color: drawerTheme.softTextColor
-            //     font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1
-            //     text: i18n("Hover to Exit")
-            // }
-            Kirigami.Icon {
-                id: directoryIconItem
-
-                width: 22
-                height: 22
-                anchors.centerIn: parent
-                source: "arrow-up-symbolic"
-            }
-            DragDwellTimer {
-                anchors.fill: parent
-                highlight.radius: parent.radius
-                handleDragEvents: true
-
-                onTriggered: function () {
-                    appsGridView.tryExitDirectory();
+            Connections {
+                function onDraggingInFolderChanged() {
+                    if (topBox.draggingInFolder) {
+                        topBox.replace(dragOutZoneComponent);
+                    } else {
+                        topBox.replace(searchField);
+                    }
                 }
             }
         }
@@ -232,7 +230,7 @@ AdaptiveDialog {
 
             anchors {
                 horizontalCenter: parent.horizontalCenter
-                top: searchField.visible ? searchField.bottom : dragOutZone.visible ? dragOutZone.bottom : parent.top
+                top: topBox.visible ? topBox.bottom : parent.top
                 bottom: systemActionsGrid.visible ? systemActionsGrid.top : parent.bottom
                 topMargin: rootContentArea.contentSpacing
                 bottomMargin: anchors.topMargin
