@@ -334,7 +334,7 @@ FocusScope {
                         // Right half
                         if (placeholderIndex > index && (index + 1) % numberColumns !== 0 && index !== model.count - 1) {
                             targetIndex = index + 1;
-                        }                         
+                        }
                     } else {
                         // Left half
                         if (placeholderIndex < index && (index % numberColumns !== 0) && index !== 0) {
@@ -367,7 +367,7 @@ FocusScope {
                         gapDwellTimer.stop();
                         sweetSpotDwellTimer.stop();
                     }
-                    
+
                     if (index !== placeholderIndex && targetIndex !== placeholderIndex && !inSweetSpot) {
                         model.moveRow(placeholderIndex, targetIndex);
                         placeholderIndex = targetIndex;
@@ -384,7 +384,7 @@ FocusScope {
                     gapDwellTimer.stop();
                 }
 
-                Timer {
+                DragDwellTimer {
                     id: sweetSpotDwellTimer
 
                     property int targetIndex: -1
@@ -396,40 +396,21 @@ FocusScope {
                             return;
                         }
                         var dpos = gridView.contentItem.mapFromItem(targetItem, targetItem.displayBox.x, targetItem.displayBox.y);
-                        dwellHighlight.width = targetItem.displayBox.width;
-                        dwellHighlight.height = targetItem.displayBox.height;
+                        width = targetItem.displayBox.width;
+                        height = targetItem.displayBox.height;
+                        highlight.radius = width / 4;
 
-                        dwellHighlight.x = dpos.x;
-                        dwellHighlight.y = dpos.y;
-                        dwellHighlight.opacity = 0;
+                        x = dpos.x;
+                        y = dpos.y;
                         targetIndex = index;
                         restart();
                     }
-
-                    interval: Kirigami.Units.longDuration * 4
 
                     onTriggered: {
                         appsGrid.tryEnterDirectory(targetIndex);
                     }
                 }
-                Rectangle {
-                    id: dwellHighlight
-
-                    color: "white"
-                    opacity: 0
-                    radius: width / 4
-                    visible: sweetSpotDwellTimer.running
-
-                    OpacityAnimator {
-                        target: dwellHighlight
-                        running: sweetSpotDwellTimer.running
-                        from: 0.05
-                        to: 0.3
-                        easing.type: Easing.InCubic
-                        duration: sweetSpotDwellTimer.interval
-                    }
-                }
-                Timer {
+                DragDwellTimer {
                     id: gapDwellTimer
 
                     property int targetIndex: -1
@@ -439,6 +420,7 @@ FocusScope {
                         restart();
                     }
 
+                    showHighlight: false
                     interval: Kirigami.Units.longDuration * 1
 
                     onTriggered: {
@@ -446,23 +428,6 @@ FocusScope {
                         dropArea.placeholderIndex = targetIndex;
                     }
                 }
-
-                // onDragEnter: function (event) {
-                //     console.log("Entered");
-                // }
-                //
-                // onDragMove: function (event) {
-                //     var cPos = mapToItem(gridView.contentItem, event.x, event.y);
-                //     var item = gridView.itemAt(cPos.x, cPos.y);
-                //
-                //     if (item && item != kicker.dragSource && kicker.dragSource && kicker.dragSource.parent == gridView.contentItem && "moveRow" in item.GridView.view.model) {
-                //         item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
-                //     }
-                // }
-                //
-                // onDragLeave: function (event) {
-                //     console.log("Exited");
-                // }
             }
             MouseArea {
                 id: mouseArea

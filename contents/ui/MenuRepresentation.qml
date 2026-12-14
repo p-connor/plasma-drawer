@@ -107,7 +107,7 @@ AdaptiveDialog {
         LayoutMirroring.enabled: Qt.application.layoutDirection == Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
         implicitWidth: Math.max(content.implicitWidth, systemActionsGrid.implicitWidth)
-        implicitHeight: content.implicitHeight + (contentSpacing * 2) + (searchField.visible ? searchField.implicitHeight + contentSpacing : 0) + (systemActionsGrid.visible ? systemActionsGrid.implicitHeight + contentSpacing : 0)
+        implicitHeight: content.implicitHeight + (contentSpacing * 2) + (searchField.visible ? searchField.implicitHeight + contentSpacing : 0) + (dragOutZone.visible ? dragOutZone.implicitHeight + contentSpacing : 0) + (systemActionsGrid.visible ? systemActionsGrid.implicitHeight + contentSpacing : 0)
         Keys.forwardTo: [content.currentItem, searchField]
 
         Keys.onPressed: function (event) {
@@ -124,7 +124,7 @@ AdaptiveDialog {
         SearchBar {
             id: searchField
 
-            visible: plasmoid.configuration.showSearch
+            visible: plasmoid.configuration.showSearch && !dragOutZone.visible
             enabled: visible
             activeFocusOnTab: true
             width: rootContentArea.searchWidth + (leftInset * 2) - Kirigami.Units.gridUnit * (rootContentArea.implicitWidth > rootContentArea.maxSearchWidth ? 6 : 2)
@@ -154,6 +154,36 @@ AdaptiveDialog {
                 horizontalCenter: parent.horizontalCenter
             }
             DebugRect {}
+        }
+        Rectangle {
+            id: dragOutZone
+            
+            anchors {
+                top: parent.top
+                topMargin: rootContentArea.contentSpacing
+                horizontalCenter: parent.horizontalCenter
+            }
+            width: content.width - Kirigami.Units.gridUnit * 2
+            implicitHeight: searchField.height
+            radius: height / 4
+            color: drawerTheme.colorWithAlpha(drawerTheme.textColor, .15)
+            visible: dragProxy.Drag.active && !appsGridView.isAtRoot
+
+            Label {
+                anchors.centerIn: parent
+                color: drawerTheme.softTextColor
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1
+                text: i18n("Hover to Exit")
+            }
+            DragDwellTimer {
+                anchors.fill: parent
+                highlight.radius: parent.radius
+                handleDragEvents: true
+
+                onTriggered: function () {
+                    appsGridView.tryExitDirectory();
+                }
+            }
         }
 
         // Switch between apps grid or runner results based on whether searching or not
@@ -194,7 +224,7 @@ AdaptiveDialog {
 
             anchors {
                 horizontalCenter: parent.horizontalCenter
-                top: searchField.visible ? searchField.bottom : parent.top
+                top: searchField.visible ? searchField.bottom : dragOutZone.visible ? dragOutZone.bottom : parent.top
                 bottom: systemActionsGrid.visible ? systemActionsGrid.top : parent.bottom
                 topMargin: rootContentArea.contentSpacing
                 bottomMargin: anchors.topMargin

@@ -112,49 +112,6 @@ FocusScope {
             }
         }
     }
-    DropArea {
-        id: backZone
-
-        anchors.bottom: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Kirigami.Units.gridUnit * 2
-        visible: dragProxy.Drag.active && !appsGrid.isAtRoot
-
-        onEntered: function (event) {
-            backTimer.restart();
-        }
-        onExited: function (event) {
-            backTimer.stop();
-        }
-        onDropped: function (event) {
-            backTimer.stop();
-            event.ignore();
-        }
-
-        Timer {
-            id: backTimer
-
-            interval: 1000
-
-            onTriggered: function () {
-                appsGrid.tryExitDirectory();
-                backTimer.restart();
-            }
-        }
-        Rectangle {
-            anchors.fill: parent
-            // TODO theme better
-            radius: Kirigami.Units.smallSpacing
-            color: Kirigami.Theme.highlightColor
-            opacity: backZone.containsDrag ? 0.4 : 0.15
-            border.color: Kirigami.Theme.highlightColor
-        }
-        Label {
-            anchors.centerIn: parent
-            text: i18n("Hover to Exit")
-        }
-    }
     StackView {
         id: stackView
 
