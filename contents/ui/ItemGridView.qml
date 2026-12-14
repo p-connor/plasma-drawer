@@ -374,6 +374,7 @@ FocusScope {
                     }
                 }
                 onDropped: function (event) {
+                    event.accept(Qt.MoveAction)
                     model.set(placeholderIndex, dragProxy.entryData);
                     sweetSpotDwellTimer.stop();
                     gapDwellTimer.stop();
@@ -498,10 +499,24 @@ FocusScope {
 
                     item.displayBox.grabToImage(function (result) {
                         dragProxy.Drag.imageSource = result.url;
-                        dragProxy.Drag.active = true;
                         dragProxy.Drag.hotSpot.x = item.displayBox.width / 2;
                         dragProxy.Drag.hotSpot.y = item.displayBox.height / 2;
-                        dragProxy.entryData = JSON.parse(JSON.stringify(model.get(item.itemIndex)));
+                        dragProxy.Drag.supportedActions = Qt.MoveAction | Qt.CopyAction
+                        var entry = model.get(item.itemIndex);
+                        dragProxy.Drag.mimeData = {
+                            "text/uri-list": entry.url.toString() || undefined,
+                            // TODO: replace entryData with encoded mime data
+                            //"application/x-p-connor-plasma-drawer-entry": JSON.stringify(entry)
+                        }
+                        dragProxy.entryData = JSON.parse(JSON.stringify(entry));
+                        // Scope variables for onRestoreSource
+                        var m = model;
+                        var i = item.itemIndex;
+                        var d = dragProxy;
+                        dragProxy.onRestoreSource = function() {
+                            m.insert(i, d.entryData);
+                        }
+                        dragProxy.Drag.active = true;
                         model.remove(item.itemIndex);
                     });
 

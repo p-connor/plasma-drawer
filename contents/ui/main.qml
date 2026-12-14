@@ -191,9 +191,16 @@ PlasmoidItem {
         id: dragProxy
 
         property var entryData: null;
+        // Function to be called when the drop is ignored or a copy event
+        property var onRestoreSource: null;
 
         Drag.dragType: Drag.Automatic
-        Drag.supportedActions: Qt.MoveAction
+
+        Drag.onDragFinished: function (dropAction) {
+            if ((dropAction === Qt.IgnoreAction || dropAction === Qt.CopyAction) && typeof onRestoreSource === "function") {
+                onRestoreSource(dropAction);
+            }
+        }
     }
     Kicker.ProcessRunner {
         id: processRunner
