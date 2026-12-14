@@ -163,17 +163,25 @@ AdaptiveDialog {
                 topMargin: rootContentArea.contentSpacing
                 horizontalCenter: parent.horizontalCenter
             }
-            width: content.width - Kirigami.Units.gridUnit * 2
-            implicitHeight: searchField.height
+            width: rootContentArea.searchWidth - Kirigami.Units.gridUnit * (rootContentArea.implicitWidth > rootContentArea.maxSearchWidth ? 6 : 2)
+            implicitHeight: searchField.height * 0.85
             radius: height / 4
             color: drawerTheme.colorWithAlpha(drawerTheme.textColor, .15)
             visible: dragProxy.Drag.active && !appsGridView.isAtRoot
 
-            Label {
+            // Label {
+            //     anchors.centerIn: parent
+            //     color: drawerTheme.softTextColor
+            //     font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1
+            //     text: i18n("Hover to Exit")
+            // }
+            Kirigami.Icon {
+                id: directoryIconItem
+
+                width: 22
+                height: 22
                 anchors.centerIn: parent
-                color: drawerTheme.softTextColor
-                font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1
-                text: i18n("Hover to Exit")
+                source: "arrow-up-symbolic"
             }
             DragDwellTimer {
                 anchors.fill: parent
