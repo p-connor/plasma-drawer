@@ -190,7 +190,6 @@ PlasmoidItem {
     Item {
         id: dragProxy
 
-        property var entryData: null;
         // Function to be called when the drop is ignored or a copy event
         property var onRestoreSource: null;
 

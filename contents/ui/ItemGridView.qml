@@ -306,12 +306,30 @@ FocusScope {
                 id: dropArea
 
                 property int placeholderIndex: -1
+                readonly property string dragEntryMimeFormat: "application/x-p-connor-plasma-drawer-entry"
+
+                function getEntryData(event) {
+                    if (event.formats.includes(dragEntryMimeFormat)) {
+                        return deserializeEntry(event.getDataAsString(dragEntryMimeFormat));
+                    } else if (event.urls.length === 1) {
+                        return model.sourceEntryForUrl(event.urls[0]);
+                    }
+                    return undefined;
+                }
+                // Converts raw string back to Qt types
+                function deserializeEntry(stringEntry) {
+                    let entry = JSON.parse(stringEntry);
+                    entry.url = entry.url && Qt.url(entry.url);
+                    return entry;
+                }
 
                 anchors.fill: parent
 
                 onEntered: function (event) {
-                    //console.log("Entered");
-                    // TODO validate
+                    if (!(event.supportedActions & (Qt.MoveAction | Qt.CopyAction)) || !getEntryData(event)) {
+                        event.ignore();
+                        return;
+                    }
                     var cPos = mapToItem(gridView.contentItem, event.x, event.y);
                     var index = gridView.indexAt(cPos.x, cPos.y);
                     var targetIndex = index === -1 ? model.count : index;
@@ -374,8 +392,12 @@ FocusScope {
                     }
                 }
                 onDropped: function (event) {
-                    event.accept(Qt.MoveAction)
-                    model.set(placeholderIndex, dragProxy.entryData);
+                    // Internally accepted, treat copy as a move and don't restore source
+                    dragProxy.onRestoreSource = null;
+                    let entryData = getEntryData(event);
+                    event.acceptProposedAction();
+                    model.remove(placeholderIndex);
+                    model.insert(placeholderIndex, entryData);
                     sweetSpotDwellTimer.stop();
                     gapDwellTimer.stop();
                 }
@@ -501,21 +523,22 @@ FocusScope {
                         dragProxy.Drag.imageSource = result.url;
                         dragProxy.Drag.hotSpot.x = item.displayBox.width / 2;
                         dragProxy.Drag.hotSpot.y = item.displayBox.height / 2;
-                        dragProxy.Drag.supportedActions = Qt.MoveAction | Qt.CopyAction
-                        var entry = model.get(item.itemIndex);
-                        dragProxy.Drag.mimeData = {
-                            "text/uri-list": entry.url.toString() || undefined,
-                            // TODO: replace entryData with encoded mime data
-                            //"application/x-p-connor-plasma-drawer-entry": JSON.stringify(entry)
-                        }
-                        dragProxy.entryData = JSON.parse(JSON.stringify(entry));
+                        // We only mark CopyAction as supported to ensure that dragging out of the widget
+                        // only allows copy. We still treat all internally-initiated drags as moves
+                        dragProxy.Drag.supportedActions = Qt.CopyAction;
+                        let entry = model.get(item.itemIndex);
+                        var entryAsString = JSON.stringify(entry);
+                        dragProxy.Drag.mimeData = ({
+                            [dropArea.dragEntryMimeFormat]: entryAsString,
+                            "text/uri-list": (entry.url && entry.url.toString()) || []
+                        });
                         // Scope variables for onRestoreSource
                         var m = model;
                         var i = item.itemIndex;
-                        var d = dragProxy;
-                        dragProxy.onRestoreSource = function() {
-                            m.insert(i, d.entryData);
-                        }
+                        var des = dropArea.deserializeEntry;
+                        dragProxy.onRestoreSource = function () {
+                            m.insert(i, des(entryAsString));
+                        };
                         dragProxy.Drag.active = true;
                         model.remove(item.itemIndex);
                     });

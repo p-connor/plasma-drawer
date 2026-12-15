@@ -112,14 +112,14 @@ Item {
         };
     }
 
-    // Returns [model, index] for an item within model with matching favoriteId,
-    // or undefined if not found
-    function findInKickerModel(model, favoriteId) {
+    // Returns [model, index] for an item within model with role matching
+    // targetValue, or undefined if not found
+    function findInKickerModel(model, targetValue, role = "favoriteId") {
         let found = undefined;
-        if (favoriteId) {
+        if (targetValue) {
             walkTree(model, (model, i) => {
-                let id = KickerRoles.readEntryRole(model, i, "favoriteId");
-                if (id === favoriteId) {
+                let value = KickerRoles.readEntryRole(model, i, role);
+                if (value === targetValue) {
                     found = [model, i];
                     return true;
                 }
@@ -156,6 +156,9 @@ Item {
 
         ListModel {
             function modelForRow(index) {
+                if (index < 0 || index > count) {
+                    return undefined;
+                }
                 return _folderModels[get(index)._folderId];
             }
             function actionListForRow(index) {
@@ -169,6 +172,13 @@ Item {
                 if (sourceEntry) {
                     sourceEntry[0].trigger(sourceEntry[1], actionId, argument);
                 }
+            }
+            function sourceEntryForUrl(url) {
+                let sourceEntry = findInKickerModel(kickerSource, url, "url");
+                if (sourceEntry) {
+                    return KickerRoles.readEntry(sourceEntry[0], sourceEntry[1]);
+                } 
+                return undefined;
             }
             function moveRow(from, to) {
                 move(from, to, 1);
