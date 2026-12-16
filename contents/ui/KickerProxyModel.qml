@@ -15,6 +15,32 @@ Item {
     property bool autoPopulate: true
     property ListModel rootModel: null
 
+    // List of custom actions and whether they should apply to entries
+    property var customActionDefinitions: ([
+            {
+                action: {
+                    text: i18n("Remove"),
+                    icon: "remove",
+                    actionId: "_entry_remove"
+                },
+                eligible: entry => !!entry,
+                trigger: (model, index, argument) => {
+                    model.remove(index);
+                }
+            },
+            {
+                action: {
+                    text: i18n("Duplicate"),
+                    icon: "edit-duplicate",
+                    actionId: "_entry_duplicate"
+                },
+                eligible: entry => !!entry,
+                trigger: (model, index, argument) => {
+                    model.insert(index + 1, model.get(index));
+                }
+            }
+        ])
+
     signal modelChanged
 
     // Returns a JS object with the current model state which can be
@@ -155,6 +181,13 @@ Item {
                 walkTree(model.modelForRow(i), applicator, newParentData);
             }
         }
+
+        // Returns all eligible custom actions for an entry
+        function getCustomActions(entry) {
+            return root.customActionDefinitions
+                        .filter(actionDef => actionDef.eligible(entry))
+                        .map(actionDef => actionDef.action);
+        }
     }
     Component {
         id: modelComponent
@@ -169,10 +202,22 @@ Item {
             function actionListForRow(index) {
                 let sourceEntry = internal.findInKickerModel(kickerSource, get(index).favoriteId);
                 if (sourceEntry) {
-                    return KickerRoles.readEntryRole(sourceEntry[0], sourceEntry[1], "actionList");
+                    let customActions = internal.getCustomActions(sourceEntry);
+                    let kickerActions = KickerRoles.readEntryRole(sourceEntry[0], sourceEntry[1], "actionList");
+                    let allActions = [...customActions, ...(customActions.length && kickerActions.length ? [
+                                {
+                                    type: "separator"
+                                }
+                            ] : []), ...kickerActions];
+                    return allActions;
                 }
             }
             function trigger(index, actionId, argument) {
+                let customAction = actionId && root.customActionDefinitions.find(actionDef => actionDef.action.actionId === actionId);
+                if (customAction) {
+                    customAction.trigger(this, index, argument);
+                    return;
+                }
                 let sourceEntry = internal.findInKickerModel(kickerSource, get(index).favoriteId);
                 if (sourceEntry) {
                     sourceEntry[0].trigger(sourceEntry[1], actionId, argument);
