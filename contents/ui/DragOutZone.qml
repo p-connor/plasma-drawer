@@ -4,10 +4,10 @@ import org.kde.kirigami as Kirigami
 Item {
     id: root
 
+    signal triggered
+
     implicitHeight: icon.height + Kirigami.Units.gridUnit * 2
     implicitWidth: implicitHeight * 3
-
-    signal triggered
 
     Rectangle {
         id: background
@@ -31,11 +31,12 @@ Item {
         }
         DragDwellTimer {
             id: dwellTimer
+
             anchors.fill: parent
             highlight.radius: parent.radius
             handleDragEvents: true
 
-            Component.onCompleted: function() {
+            Component.onCompleted: function () {
                 dwellTimer.triggered.connect(root.triggered);
             }
         }

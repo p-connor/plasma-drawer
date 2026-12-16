@@ -70,6 +70,7 @@ PlasmoidItem {
             }
         }
     }
+
     // onActiveFocusItemChanged: {
     //     console.log("activeFocusItem", activeFocusItem);
     // }
@@ -183,7 +184,7 @@ PlasmoidItem {
         id: dragProxy
 
         // Function to be called when the drop is ignored or a copy event
-        property var onRestoreSource: null;
+        property var onRestoreSource: null
 
         Drag.dragType: Drag.Automatic
 

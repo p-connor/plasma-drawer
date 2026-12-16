@@ -177,7 +177,7 @@ Item {
                 let sourceEntry = findInKickerModel(kickerSource, url, "url");
                 if (sourceEntry) {
                     return KickerRoles.readEntry(sourceEntry[0], sourceEntry[1]);
-                } 
+                }
                 return undefined;
             }
             function moveRow(from, to) {

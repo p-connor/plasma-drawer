@@ -523,9 +523,9 @@ FocusScope {
                         let entry = model.get(item.itemIndex);
                         var entryAsString = JSON.stringify(entry);
                         dragProxy.Drag.mimeData = ({
-                            [dropArea.dragEntryMimeFormat]: entryAsString,
-                            "text/uri-list": (entry.url && entry.url.toString()) || []
-                        });
+                                [dropArea.dragEntryMimeFormat]: entryAsString,
+                                "text/uri-list": (entry.url && entry.url.toString()) || []
+                            });
                         // Scope variables for onRestoreSource
                         var m = model;
                         var i = item.itemIndex;
