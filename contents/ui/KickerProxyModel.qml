@@ -35,7 +35,7 @@ Item {
         const folders = {
             "/": []
         };
-        walkTree(root.rootModel, (model, i, folderPrefix = "/") => {
+        walkTree(root.rootModel, function (model, i, folderPrefix = "/") {
             let entry = model.get(i);
             let entryId;
             if (entry._folderId) {
@@ -92,7 +92,7 @@ Item {
         const folders = {
             "/": []
         };
-        walkTree(model, (model, i, folderPrefix = "/") => {
+        walkTree(model, function (model, i, folderPrefix = "/") {
             let entry = KickerRoles.readEntry(model, i);
             let newFolderPrefix = folderPrefix + entry.display + "/";
             let entryModel = model.modelForRow(i);
