@@ -121,6 +121,7 @@ AdaptiveDialog {
             }
         }
 
+        // Switch between search bar or drag out zone based on whether dragging in folder or not
         StackView {
             id: topBox
 

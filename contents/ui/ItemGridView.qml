@@ -506,12 +506,6 @@ FocusScope {
                     pressY = -1;
                 }
                 onPressAndHold: function (mouse) {
-                    // if (!dragEnabled) {
-                    //     pressX = -1;
-                    //     pressY = -1;
-                    //     return;
-                    // }
-                    //
                     var cPos = mapToItem(gridView.contentItem, mouse.x, mouse.y);
                     var item = gridView.itemAt(cPos.x, cPos.y);
 
@@ -542,34 +536,9 @@ FocusScope {
                         dragProxy.Drag.active = true;
                         model.remove(item.itemIndex);
                     });
-
-                //
-                // if (!dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
-                //     kicker.dragSource = item;
-                //     //dragHelper.startDrag(kicker, item.url, item.icon);
-                //     //item.displayBox.Drag.active = true;
-                // }
-                //
-                // pressX = -1;
-                // pressY = -1;
                 }
                 onPositionChanged: function (mouse) {
                     updatePositionProperties(mouse.x, mouse.y);
-
-                // if (gridView.currentIndex != -1 && currentItem && currentItem.m != null) {
-                //     if (dragEnabled && pressX != -1 && dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
-                //         if ("pluginName" in currentItem.m) {
-                //             dragHelper.startDrag(kicker, currentItem.url, currentItem.icon, "text/x-plasmoidservicename", currentItem.m.pluginName);
-                //         } else {
-                //             dragHelper.startDrag(kicker, currentItem.url, currentItem.icon);
-                //         }
-                //
-                //         kicker.dragSource = currentItem;
-                //
-                //         pressX = -1;
-                //         pressY = -1;
-                //     }
-                // }
                 }
                 onContainsMouseChanged: {
                     if (!containsMouse) {

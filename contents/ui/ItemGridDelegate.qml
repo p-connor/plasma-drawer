@@ -117,98 +117,14 @@ Item {
         }
     }
     Rectangle {
-        // states: State {
-        //     name: "dragging";
-        //     when: displayBox.Drag.active
-        //     PropertyChanges {
-        //         target: displayBox;
-        //         z: 10;
-        //         //parent: Overlay.overlay
-        //     }
-        //     // ParentChange {
-        //     //     target: displayBox
-        //     //     parent: Overlay.overlay
-        //     // }
-        //     AnchorChanges {
-        //         target: displayBox
-        //         anchors.horizontalCenter: undefined
-        //         anchors.verticalCenter: undefined
-        //     }
-        // }
-        // Drag.onActiveChanged: {
-        //     if (Drag.active) {
-        //         displayBox.parent = Overlay.overlay
-        //         anchors.horizontalCenter = undefined;
-        //     } else {
-        //         displayBox.parent = item
-        //         displayBox.x = 5; displayBox.y = 5
-        //         anchors.horizontalCenter = parent.horizontalCenter;
-        //     }
-        // }
-
         id: displayBox
 
         width: iconSize
         height: width
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: showLabel ? -(label.height + contentSpacing) / 2 : 0
-        //y: (item.height / 2) - ((height + (showLabel ? label.height + contentSpacing : 0)) / 2)
         anchors.horizontalCenter: parent.horizontalCenter
-        // anchors.verticalCenter: parent.verticalCenter - (showLabel ? label.height / 2 : 0)
         color: "transparent"
-        // Drag.active: dragHandler.active
-        // Drag.keys: ["grid-item"]
-        // Drag.hotSpot.x: width / 2
-        // Drag.hotSpot.y: height / 2
-        //
-        // Drag.onActiveChanged: {
-        //     if (Drag.active) {
-        //         dropAnimation.stop();
-        //         var globalPos = displayBox.mapToItem(Overlay.overlay, 0, 0);
-        //         displayBox.anchors.horizontalCenter = undefined;
-        //         displayBox.anchors.verticalCenter = undefined;
-        //         displayBox.parent = Overlay.overlay;
-        //         displayBox.x = globalPos.x;
-        //         displayBox.y = globalPos.y;
-        //     } else {
-        //         var localTargetX = (item.width - displayBox.width) / 2;
-        //         var localTargetY = (item.height - displayBox.height) / 2 + displayBox.anchors.verticalCenterOffset;
-        //         var overlayTarget = item.mapToItem(Overlay.overlay, localTargetX, localTargetY);
-        //         animX.to = overlayTarget.x;
-        //         animY.to = overlayTarget.y;
-        //         dropAnimation.start();
-        //     }
-        // }
-
-        // ParallelAnimation {
-        //     id: dropAnimation
-        //
-        //     onFinished: {
-        //         displayBox.parent = item;
-        //         displayBox.anchors.horizontalCenter = displayBox.parent.horizontalCenter;
-        //         displayBox.anchors.verticalCenter = displayBox.parent.verticalCenter;
-        //     }
-        //
-        //     NumberAnimation {
-        //         id: animX
-        //
-        //         target: displayBox
-        //         property: "x"
-        //         duration: Kirigami.Units.shortDuration
-        //         easing.type: Easing.OutCubic
-        //     }
-        //     NumberAnimation {
-        //         id: animY
-        //
-        //         target: displayBox
-        //         property: "y"
-        //         duration: Kirigami.Units.shortDuration
-        //         easing.type: Easing.OutCubic
-        //     }
-        // }
-        // DragHandler {
-        //     id: dragHandler
-        // }
 
         // Load either icon or directory view
         Loader {

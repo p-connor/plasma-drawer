@@ -30,7 +30,6 @@ import org.kde.plasma.private.kicker as Kicker
 PlasmoidItem {
     id: kicker
 
-    //property Item dragSource: null
     property alias systemFavoritesModel: systemModel.favoritesModel
     property bool debugMode: false
     readonly property DrawerTheme drawerTheme: DrawerTheme {}
@@ -71,10 +70,6 @@ PlasmoidItem {
             }
         }
     }
-    // function resetDragSource() {
-    //     dragSource = null;
-    // }
-
     // onActiveFocusItemChanged: {
     //     console.log("activeFocusItem", activeFocusItem);
     // }
@@ -184,9 +179,6 @@ PlasmoidItem {
             }
         }
     }
-    // Kicker.DragHelper {
-    //     id: dragHelper
-    // }
     Item {
         id: dragProxy
 
