@@ -14,19 +14,8 @@ Item {
     // If true, will load kickerSource into internal model state on initialization
     property bool autoPopulate: true
     property ListModel rootModel: null
-    // Mapping of folder ID -> ListModel
-    property var _folderModels: ({})
 
     signal modelChanged
-
-    function modelForFolder(folderId = "/") {
-        let model = _folderModels[folderId];
-        if (!model) {
-            model = modelComponent.createObject(root, {});
-            _folderModels[folderId] = model;
-        }
-        return model;
-    }
 
     // Returns a JS object with the current model state which can be
     // loaded with loadFromSnapshot
@@ -35,7 +24,7 @@ Item {
         const folders = {
             "/": []
         };
-        walkTree(root.rootModel, function (model, i, folderPrefix = "/") {
+        internal.walkTree(root.rootModel, function (model, i, folderPrefix = "/") {
             let entry = model.get(i);
             let entryId;
             if (entry._folderId) {
@@ -62,7 +51,7 @@ Item {
         } = snapshot;
         // TODO: remove models not in folders
         Object.entries(folders).forEach(([folderId, childIds]) => {
-            let model = modelForFolder(folderId);
+            let model = internal.modelForFolder(folderId);
 
             // TODO: update list in place rather than clearing?
             model.clear();
@@ -72,7 +61,7 @@ Item {
                     return;
                 }
 
-                let [entryModel, i] = findInKickerModel(root.kickerSource, childId) ?? [];
+                let [entryModel, i] = internal.findInKickerModel(root.kickerSource, childId) ?? [];
                 let entry = entryModel && KickerRoles.readEntry(entryModel, i);
                 if (entry) {
                     model.append(entry);
@@ -92,7 +81,7 @@ Item {
         const folders = {
             "/": []
         };
-        walkTree(model, function (model, i, folderPrefix = "/") {
+        internal.walkTree(model, function (model, i, folderPrefix = "/") {
             let entry = KickerRoles.readEntry(model, i);
             let newFolderPrefix = folderPrefix + entry.display + "/";
             let entryModel = model.modelForRow(i);
@@ -112,45 +101,61 @@ Item {
         };
     }
 
-    // Returns [model, index] for an item within model with role matching
-    // targetValue, or undefined if not found
-    function findInKickerModel(model, targetValue, role = "favoriteId") {
-        let found = undefined;
-        if (targetValue) {
-            walkTree(model, (model, i) => {
-                let value = KickerRoles.readEntryRole(model, i, role);
-                if (value === targetValue) {
-                    found = [model, i];
-                    return true;
-                }
-            });
-        }
-        return found;
-    }
-
-    // Calls applicator(model, index, parentData) once per visited node.
-    // If applicator returns true, the walk stops
-    // Any other return value is passed to the children as parentData
-    function walkTree(model, applicator, parentData = undefined) {
-        if (model === undefined || model === null || typeof model !== "object" || !("count" in model))
-            return;
-
-        for (let i = 0; i < model.count; i++) {
-            let newParentData = applicator(model, i, parentData);
-            if (newParentData === true) {
-                return;
-            }
-            walkTree(model.modelForRow(i), applicator, newParentData);
-        }
-    }
-
     Component.onCompleted: function () {
-        rootModel = modelForFolder("/");
+        rootModel = internal.modelForFolder("/");
         if (autoPopulate) {
             loadFromSnapshot(snapshotKickerModel(kickerSource));
         }
     }
 
+    // Private fields / methods
+    QtObject {
+        id: internal
+
+        // Mapping of folder ID -> ListModel
+        property var folderModels: ({})
+
+        function modelForFolder(folderId = "/") {
+            let model = folderModels[folderId];
+            if (!model) {
+                model = modelComponent.createObject(root, {});
+                folderModels[folderId] = model;
+            }
+            return model;
+        }
+
+        // Returns [model, index] for an item within model with role matching
+        // targetValue, or undefined if not found
+        function findInKickerModel(model, targetValue, role = "favoriteId") {
+            let found = undefined;
+            if (targetValue) {
+                walkTree(model, (model, i) => {
+                    let value = KickerRoles.readEntryRole(model, i, role);
+                    if (value === targetValue) {
+                        found = [model, i];
+                        return true;
+                    }
+                });
+            }
+            return found;
+        }
+
+        // Calls applicator(model, index, parentData) once per visited node.
+        // If applicator returns true, the walk stops
+        // Any other return value is passed to the children as parentData
+        function walkTree(model, applicator, parentData = undefined) {
+            if (model === undefined || model === null || typeof model !== "object" || !("count" in model))
+                return;
+
+            for (let i = 0; i < model.count; i++) {
+                let newParentData = applicator(model, i, parentData);
+                if (newParentData === true) {
+                    return;
+                }
+                walkTree(model.modelForRow(i), applicator, newParentData);
+            }
+        }
+    }
     Component {
         id: modelComponent
 
@@ -159,22 +164,22 @@ Item {
                 if (index < 0 || index > count) {
                     return undefined;
                 }
-                return _folderModels[get(index)._folderId];
+                return internal.folderModels[get(index)._folderId];
             }
             function actionListForRow(index) {
-                let sourceEntry = findInKickerModel(kickerSource, get(index).favoriteId);
+                let sourceEntry = internal.findInKickerModel(kickerSource, get(index).favoriteId);
                 if (sourceEntry) {
                     return KickerRoles.readEntryRole(sourceEntry[0], sourceEntry[1], "actionList");
                 }
             }
             function trigger(index, actionId, argument) {
-                let sourceEntry = findInKickerModel(kickerSource, get(index).favoriteId);
+                let sourceEntry = internal.findInKickerModel(kickerSource, get(index).favoriteId);
                 if (sourceEntry) {
                     sourceEntry[0].trigger(sourceEntry[1], actionId, argument);
                 }
             }
             function sourceEntryForUrl(url) {
-                let sourceEntry = findInKickerModel(kickerSource, url, "url");
+                let sourceEntry = internal.findInKickerModel(kickerSource, url, "url");
                 if (sourceEntry) {
                     return KickerRoles.readEntry(sourceEntry[0], sourceEntry[1]);
                 }
