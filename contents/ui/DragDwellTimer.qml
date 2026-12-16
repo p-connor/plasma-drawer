@@ -40,10 +40,11 @@ Item {
         opacity: 0
         visible: dwellTimer.running && root.showHighlight
 
-        OpacityAnimator {
+        NumberAnimation {
             id: highlightOpacityAnimator
 
             target: highlightRect
+            property: "opacity"
             from: 0.05
             to: 0.3
             easing.type: Easing.InCubic
