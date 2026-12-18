@@ -121,6 +121,20 @@ AdaptiveDialog {
             }
         }
 
+        EditDialogOpener {
+            id: editDialogOpener
+
+            parent: root.mainItem
+            anchors.fill: parent
+        }
+        Connections {
+            function onRequestEditDialog(type, params, callback) {
+                editDialogOpener.openDialog(type, params, callback);
+            }
+
+            target: kicker
+        }
+
         // Switch between search bar or drag out zone based on whether dragging in folder or not
         StackView {
             id: topBox

@@ -49,6 +49,7 @@ PlasmoidItem {
     }
 
     signal reset
+    signal requestEditDialog(string type, var params, var callback)
 
     function logModelChildren(model, leadingSpace = 0) {
         let spacing = Array(leadingSpace + 1).join(" ");
@@ -94,6 +95,46 @@ PlasmoidItem {
 
         kickerSource: appsModel
         autoPopulate: false
+        customActionDefinitions: ([
+                {
+                    action: {
+                        text: i18n("Remove"),
+                        icon: "remove",
+                        actionId: "_entry_remove"
+                    },
+                    eligible: entry => (!!entry && !entry._folderId),
+                    trigger: (model, index, argument) => {
+                        model.remove(index);
+                    }
+                },
+                {
+                    action: {
+                        text: i18n("Duplicate"),
+                        icon: "edit-duplicate",
+                        actionId: "_entry_duplicate"
+                    },
+                    eligible: entry => (!!entry && !entry._folderId),
+                    trigger: (model, index, argument) => {
+                        model.insert(index + 1, model.get(index));
+                    }
+                },
+                {
+                    action: {
+                        text: i18n("Rename"),
+                        icon: "edit-rename",
+                        actionId: "_entry_rename"
+                    },
+                    eligible: entry => (!!entry && entry._folderId),
+                    trigger: (model, index, argument) => {
+                        let entry = model.get(index);
+                        kicker.requestEditDialog("rename", {
+                            existingName: entry.display
+                        }, newName => {
+                            model.setProperty(index, "display", newName);
+                        });
+                    }
+                }
+            ])
 
         onModelChanged: function () {
             let snapshot = JSON.stringify(proxyModel.snapshot());

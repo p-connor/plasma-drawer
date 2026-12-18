@@ -16,30 +16,7 @@ Item {
     property ListModel rootModel: null
 
     // List of custom actions and whether they should apply to entries
-    property var customActionDefinitions: ([
-            {
-                action: {
-                    text: i18n("Remove"),
-                    icon: "remove",
-                    actionId: "_entry_remove"
-                },
-                eligible: entry => !!entry,
-                trigger: (model, index, argument) => {
-                    model.remove(index);
-                }
-            },
-            {
-                action: {
-                    text: i18n("Duplicate"),
-                    icon: "edit-duplicate",
-                    actionId: "_entry_duplicate"
-                },
-                eligible: entry => !!entry,
-                trigger: (model, index, argument) => {
-                    model.insert(index + 1, model.get(index));
-                }
-            }
-        ])
+    property var customActionDefinitions: ([])
 
     signal modelChanged
 
@@ -113,10 +90,12 @@ Item {
             let entryModel = model.modelForRow(i);
             if (entryModel && "count" in entryModel) {
                 entry._folderId = newFolderPrefix;
+                entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
                 folders[folderPrefix].push(entry._folderId);
                 entries[entry._folderId] = entry;
                 folders[entry._folderId] = [];
             } else if (entry.favoriteId) {
+                entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
                 folders[folderPrefix].push(entry.favoriteId);
             }
             return newFolderPrefix;
@@ -184,9 +163,7 @@ Item {
 
         // Returns all eligible custom actions for an entry
         function getCustomActions(entry) {
-            return root.customActionDefinitions
-                        .filter(actionDef => actionDef.eligible(entry))
-                        .map(actionDef => actionDef.action);
+            return root.customActionDefinitions.filter(actionDef => actionDef.eligible(entry)).map(actionDef => actionDef.action);
         }
     }
     Component {
@@ -200,17 +177,19 @@ Item {
                 return internal.folderModels[get(index)._folderId];
             }
             function actionListForRow(index) {
-                let sourceEntry = internal.findInKickerModel(kickerSource, get(index).favoriteId);
+                let entry = get(index);
+                let customActions = internal.getCustomActions(entry);
+                let sourceActions = [];
+                let sourceEntry = internal.findInKickerModel(kickerSource, entry.favoriteId);
                 if (sourceEntry) {
-                    let customActions = internal.getCustomActions(sourceEntry);
-                    let kickerActions = KickerRoles.readEntryRole(sourceEntry[0], sourceEntry[1], "actionList");
-                    let allActions = [...customActions, ...(customActions.length && kickerActions.length ? [
-                                {
-                                    type: "separator"
-                                }
-                            ] : []), ...kickerActions];
-                    return allActions;
+                    sourceActions = KickerRoles.readEntryRole(sourceEntry[0], sourceEntry[1], "actionList");
                 }
+                let allActions = [...customActions, ...(customActions.length && sourceActions.length ? [
+                            {
+                                type: "separator"
+                            }
+                        ] : []), ...sourceActions];
+                return allActions.length > 0 ? allActions : undefined;
             }
             function trigger(index, actionId, argument) {
                 let customAction = actionId && root.customActionDefinitions.find(actionDef => actionDef.action.actionId === actionId);
