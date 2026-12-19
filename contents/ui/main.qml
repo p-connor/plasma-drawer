@@ -97,34 +97,88 @@ PlasmoidItem {
         autoPopulate: false
         customActionDefinitions: ([
                 {
-                    action: {
-                        text: i18n("Remove"),
-                        icon: "remove",
-                        actionId: "_entry_remove"
+                    id: "_entry_remove",
+                    getAction: (entry, model, index) => {
+                        if (!entry) {
+                            return undefined;
+                        }
+                        let text = i18n("Remove");
+                        let enabled = true;
+                        if (entry._folderId) {
+                            if (!model) {
+                                return undefined;
+                            } else {
+                                let folderModel = model.modelForRow(index);
+                                if (folderModel.count !== 0) {
+                                    enabled = false;
+                                    text = i18n("Remove (must be empty)");
+                                }
+                            }
+                        }
+                        return {
+                            text,
+                            icon: "remove",
+                            actionId: "_entry_remove",
+                            enabled
+                        };
                     },
-                    eligible: entry => (!!entry && !entry._folderId),
                     trigger: (model, index, argument) => {
+                        let entry = model.get(index);
                         model.remove(index);
+                        if (entry && entry._folderId) {
+                            proxyModel.removeFolderModel(entry._folderId);
+                        }
                     }
                 },
                 {
-                    action: {
-                        text: i18n("Duplicate"),
-                        icon: "edit-duplicate",
-                        actionId: "_entry_duplicate"
+                    id: "_entry_duplicate",
+                    getAction: entry => {
+                        if (!!entry && !entry._folderId) {
+                            return {
+                                text: i18n("Duplicate"),
+                                icon: "edit-duplicate",
+                                actionId: "_entry_duplicate"
+                            };
+                        }
                     },
-                    eligible: entry => (!!entry && !entry._folderId),
                     trigger: (model, index, argument) => {
                         model.insert(index + 1, model.get(index));
                     }
                 },
                 {
-                    action: {
-                        text: i18n("Rename"),
-                        icon: "edit-rename",
-                        actionId: "_entry_rename"
+                    id: "_entry_empty_contents",
+                    getAction: (entry, model, index) => {
+                        if (!entry || !entry._folderId) {
+                            return undefined;
+                        }
+                        let folderModel = model && model.modelForRow(index);
+                        if (!folderModel || folderModel.count > 0) {
+                            return {
+                                text: i18n("Empty contents here"),
+                                icon: "go-parent-folder-symbolic",
+                                actionId: "_entry_empty_contents"
+                            };
+                        }
                     },
-                    eligible: entry => (!!entry && entry._folderId),
+                    trigger: (model, index, argument) => {
+                        let folderModel = model.modelForRow(index);
+                        for (let i = folderModel.count - 1; i >= 0; i--) {
+                            model.insert(index + 1, folderModel.get(i));
+                            folderModel.remove(i);
+                        }
+                    }
+                },
+                {
+                    id: "_entry_rename",
+                    getAction: entry => {
+                        if (!!entry && entry._folderId) {
+                            return {
+                                text: i18n("Rename"),
+                                icon: "edit-rename",
+                                actionId: "_entry_rename"
+                            };
+                        }
+                    },
                     trigger: (model, index, argument) => {
                         let entry = model.get(index);
                         kicker.requestEditDialog("rename", {

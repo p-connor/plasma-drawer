@@ -105,6 +105,21 @@ Item {
             folders
         };
     }
+    function removeFolderModel(folderId) {
+        let model = internal.folderModels[folderId];
+        if (!model) {
+            return;
+        }
+        // Also clear all child folders
+        for (let i = 0; i < model.count; i++) {
+            let entry = model.get(i);
+            if (entry._folderId) {
+                removeFolderModel(folderId);
+            }
+        }
+        delete internal.folderModels[folderId];
+        model.destroy();
+    }
 
     Component.onCompleted: function () {
         rootModel = internal.modelForFolder("/");
@@ -162,8 +177,8 @@ Item {
         }
 
         // Returns all eligible custom actions for an entry
-        function getCustomActions(entry) {
-            return root.customActionDefinitions.filter(actionDef => actionDef.eligible(entry)).map(actionDef => actionDef.action);
+        function getCustomActions(entry, model, index) {
+            return root.customActionDefinitions.map(actionDef => actionDef.getAction(entry, model, index)).filter(action => action !== undefined);
         }
     }
     Component {
@@ -178,7 +193,7 @@ Item {
             }
             function actionListForRow(index) {
                 let entry = get(index);
-                let customActions = internal.getCustomActions(entry);
+                let customActions = internal.getCustomActions(entry, this, index);
                 let sourceActions = [];
                 let sourceEntry = internal.findInKickerModel(kickerSource, entry.favoriteId);
                 if (sourceEntry) {
@@ -192,7 +207,7 @@ Item {
                 return allActions.length > 0 ? allActions : undefined;
             }
             function trigger(index, actionId, argument) {
-                let customAction = actionId && root.customActionDefinitions.find(actionDef => actionDef.action.actionId === actionId);
+                let customAction = actionId && root.customActionDefinitions.find(actionDef => actionDef.id === actionId);
                 if (customAction) {
                     customAction.trigger(this, index, argument);
                     return;
