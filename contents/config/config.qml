@@ -32,4 +32,9 @@ ConfigModel {
          icon: "search"
          source: "ConfigSearch.qml"
     }
+    ConfigCategory {
+         name: i18n("Backend")
+         icon: "search"
+         source: "ConfigBackend.qml"
+    }
 }
