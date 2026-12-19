@@ -341,8 +341,7 @@ FocusScope {
                     var cPos = mapToItem(gridView.contentItem, event.x, event.y);
                     var index = gridView.indexAt(cPos.x, cPos.y);
                     var cellPos = Qt.point(gridView.cellWidth * (index % itemGrid.numberColumns), gridView.cellHeight * (Math.floor(index / itemGrid.numberColumns)));
-                    //var pos = item.mapFromItem(dropArea, event.x, event.y);
-                    var relPos = Qt.point(event.x - cellPos.x, event.y - cellPos.y);
+                    var relPos = Qt.point(cPos.x - cellPos.x, cPos.y - cellPos.y);
 
                     var targetIndex = index;
                     if (index === -1) {
@@ -418,7 +417,7 @@ FocusScope {
                         if (targetItem === null) {
                             return;
                         }
-                        var dpos = gridView.contentItem.mapFromItem(targetItem, targetItem.displayBox.x, targetItem.displayBox.y);
+                        var dpos = gridView.mapFromItem(targetItem, targetItem.displayBox.x, targetItem.displayBox.y);
                         width = targetItem.displayBox.width;
                         height = targetItem.displayBox.height;
                         highlight.radius = width / 4;
