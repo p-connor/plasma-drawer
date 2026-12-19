@@ -191,8 +191,7 @@ PlasmoidItem {
             ])
 
         onModelChanged: function () {
-            let snapshot = JSON.stringify(proxyModel.snapshot());
-            plasmoid.configuration.drawerModel = snapshot;
+            modelWriteDebounceTimer.restart()
         }
         Component.onCompleted: {
             let initialSnapshot;
@@ -207,6 +206,14 @@ PlasmoidItem {
                 initialSnapshot = proxyModel.snapshotKickerModel(appsModel);
             }
             proxyModel.loadFromSnapshot(initialSnapshot);
+        }
+    }
+    Timer {
+        id: modelWriteDebounceTimer
+        interval: 500
+        onTriggered: {
+            let snapshot = JSON.stringify(proxyModel.snapshot());
+            plasmoid.configuration.drawerModel = snapshot;
         }
     }
     Component {
