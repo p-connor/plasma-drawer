@@ -74,8 +74,6 @@ Item {
                 console.log("Warning: found no entry for id " + childId + " for folder " + folderId);
             });
         });
-
-        root.modelChanged();
     }
 
     // Snapshots a Kicker model in a JS object to be passed to loadFromSnapshot
@@ -185,6 +183,10 @@ Item {
         id: modelComponent
 
         ListModel {
+            onDataChanged: () => root.modelChanged();
+            onRowsInserted: () => root.modelChanged();
+            onRowsRemoved: () => root.modelChanged();
+            onRowsMoved: () => root.modelChanged();
             function modelForRow(index) {
                 if (index < 0 || index > count) {
                     return undefined;
@@ -226,7 +228,6 @@ Item {
             }
             function moveRow(from, to) {
                 move(from, to, 1);
-                root.modelChanged();
             }
         }
     }
