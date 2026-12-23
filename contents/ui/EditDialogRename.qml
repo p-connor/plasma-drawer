@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 Kirigami.PromptDialog {
-    id: textPromptDialog
+    id: root
 
     property var params: ({
             existingName: undefined
@@ -13,35 +13,23 @@ Kirigami.PromptDialog {
     property var onSuccessCallback: null
 
     title: i18n("Rename Item")
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
     preferredWidth: Kirigami.Units.gridUnit * 16
 
     // Overlay sizing is bugged, so we reparent
     Overlay.modal: Rectangle {
-        parent: textPromptDialog.parent
+        parent: root.parent
         anchors.fill: parent
         color: "#80000000"
     }
-    customFooterActions: [
-        Kirigami.Action {
-            text: i18n("Rename")
-            icon.name: "dialog-ok"
-            enabled: textField.text !== ""
 
-            onTriggered: {
-                onSuccessCallback(textField.text);
-                textPromptDialog.close();
-            }
-        },
-        Kirigami.Action {
-            text: i18n("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: {
-                textPromptDialog.close();
-            }
-        }
-    ]
+    onAccepted: {
+        onSuccessCallback(textField.text);
+    }
+    Component.onCompleted: {
+        let button = standardButton(Kirigami.Dialog.Ok);
+        button.enabled = Qt.binding(() => textField.text !== "");
+    }
 
     ColumnLayout {
         TextField {

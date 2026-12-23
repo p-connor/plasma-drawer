@@ -118,6 +118,23 @@ Item {
         delete internal.folderModels[folderId];
         model.destroy();
     }
+    
+    function getAllSourceEntries (model = root.kickerSource, getEntry = (model, i) => KickerRoles.readEntry(model, i)) {
+        let entries = {};
+        internal.walkTree(model, function(model, index) {
+            var entry = getEntry(model, index);
+            if (entry.favoriteId && !(entry.favoriteId in entries)) {
+                entries[entry.favoriteId] = entry;
+            }
+        })
+        return Object.values(entries).sort((a, b) => a.display.localeCompare(b.display));
+    }
+    function getMissingSourceEntries () {
+        let allKickerEntries = getAllSourceEntries(root.kickerSource);       let allDrawerEntries = getAllSourceEntries(root.rootModel, (model, i) => model.get(i));
+        let allDrawerEntryIds = new Set(allDrawerEntries.map(entry => entry.favoriteId));
+        let missingEntries = allKickerEntries.filter(entry => !allDrawerEntryIds.has(entry.favoriteId));
+        return missingEntries;
+    }
 
     Component.onCompleted: function () {
         rootModel = internal.modelForFolder("/");

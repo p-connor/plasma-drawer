@@ -187,6 +187,26 @@ PlasmoidItem {
                             model.setProperty(index, "display", newName);
                         });
                     }
+                },
+                {
+                    id: "_entry_add_app",
+                    getAction: entry => {
+                        if (!!entry) {
+                            return {
+                                text: i18n("Add Apps"),
+                                icon: "add",
+                                actionId: "_entry_add_app"
+                            };
+                        }
+                    },
+                    trigger: (model, index, argument) => {
+                        kicker.requestEditDialog("addApp", {
+                            allAppEntries: proxyModel.getAllSourceEntries(),
+                            missingAppEntries: proxyModel.getMissingSourceEntries()
+                        }, appEntriesToAdd => {
+                            appEntriesToAdd.forEach(entry => model.append(entry));
+                        });
+                    }
                 }
             ])
 

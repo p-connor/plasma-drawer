@@ -5,8 +5,8 @@ Item {
     id: picker
 
     readonly property var dialogComponents: ({
-            "rename": Qt.resolvedUrl("EditDialogRename.qml")
-        // "addApp":      Qt.resolvedUrl("AddApplicationDialog.qml"),
+            "rename": Qt.resolvedUrl("EditDialogRename.qml"),
+            "addApp": Qt.resolvedUrl("EditDialogAddApp.qml")
         })
 
     function openDialog(type, params, callback) {
