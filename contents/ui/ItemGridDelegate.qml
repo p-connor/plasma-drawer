@@ -21,7 +21,6 @@ import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Controls
 
-import "../code/tools.js" as Tools
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrolsaddons
 import org.kde.plasma.components 3.0 as PC3
@@ -36,16 +35,14 @@ Item {
     readonly property bool isDirectory: model.hasChildren ?? false
     readonly property var directoryModel: isDirectory ? GridView.view.model.modelForRow(itemIndex) : undefined
     readonly property var displayBox: displayBox
-    // For this widget, the only favoritable actions should be system actions
-    readonly property bool isSystemAction: (model.favoriteId && GridView.view.model.favoritesModel && GridView.view.model.favoritesModel.enabled) ?? false
     readonly property int itemIndex: model.index
     readonly property url url: model.url != undefined ? model.url : ""
     property bool pressed: false
-    readonly property bool hasActionList: ((("hasActionList" in model) && (model.hasActionList == true)) || isSystemAction)
+    readonly property bool hasActionList: ("hasActionList" in model) && (model.hasActionList == true)
     property int contentSpacing: Kirigami.Units.largeSpacing * 1.5
 
     function getActionList() {
-        return isSystemAction ? Tools.createSystemActionActions(i18n, GridView.view.model.favoritesModel, model.favoriteId) : GridView.view.model.actionListForRow(index);
+        return GridView.view.model.actionListForRow(index);
     }
 
     width: GridView.view.cellWidth
