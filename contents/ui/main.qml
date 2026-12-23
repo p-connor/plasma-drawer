@@ -123,11 +123,7 @@ PlasmoidItem {
                         };
                     },
                     trigger: (model, index, argument) => {
-                        let entry = model.get(index);
-                        model.remove(index);
-                        if (entry && entry._folderId) {
-                            proxyModel.removeFolderModel(entry._folderId);
-                        }
+                        model.deepRemove(index);
                     }
                 },
                 {
@@ -205,6 +201,26 @@ PlasmoidItem {
                             missingAppEntries: proxyModel.getMissingSourceEntries()
                         }, appEntriesToAdd => {
                             appEntriesToAdd.forEach(entry => model.append(entry));
+                        });
+                    }
+                },
+                {
+                    id: "_create_folder",
+                    getAction: entry => {
+                        if (!entry) {
+                            return {
+                                text: i18n("Create Folder"),
+                                icon: "folder-new-symbolic",
+                                actionId: "_create_folder"
+                            };
+                        }
+                    },
+                    trigger: (model, index, argument) => {
+                        model.createFolder(model.count);
+                        kicker.requestEditDialog("rename", {
+                            existingName: ""
+                        }, newName => {
+                            model.setProperty(model.count - 1, "display", newName);
                         });
                     }
                 },

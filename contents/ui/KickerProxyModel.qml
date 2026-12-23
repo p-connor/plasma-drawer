@@ -82,55 +82,40 @@ Item {
         const folders = {
             "/": []
         };
-        internal.walkTree(model, function (model, i, folderPrefix = "/") {
+        internal.walkTree(model, function (model, i, folderId = "/") {
             let entry = KickerRoles.readEntry(model, i);
-            let newFolderPrefix = folderPrefix + entry.display + "/";
             let entryModel = model.modelForRow(i);
             if (entryModel && "count" in entryModel) {
-                entry._folderId = newFolderPrefix;
+                let newFolderId = internal.getNewFolderId(folders);
+                entry._folderId = newFolderId;
                 entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
-                folders[folderPrefix].push(entry._folderId);
+                folders[folderId].push(entry._folderId);
                 entries[entry._folderId] = entry;
                 folders[entry._folderId] = [];
+                return newFolderId;
             } else if (entry.favoriteId) {
                 entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
-                folders[folderPrefix].push(entry.favoriteId);
+                folders[folderId].push(entry.favoriteId);
             }
-            return newFolderPrefix;
         });
         return {
             entries,
             folders
         };
     }
-    function removeFolderModel(folderId) {
-        let model = internal.folderModels[folderId];
-        if (!model) {
-            return;
-        }
-        // Also clear all child folders
-        for (let i = 0; i < model.count; i++) {
-            let entry = model.get(i);
-            if (entry._folderId) {
-                removeFolderModel(folderId);
-            }
-        }
-        delete internal.folderModels[folderId];
-        model.destroy();
-    }
-    
-    function getAllSourceEntries (model = root.kickerSource, getEntry = (model, i) => KickerRoles.readEntry(model, i)) {
+    function getAllSourceEntries(model = root.kickerSource, getEntry = (model, i) => KickerRoles.readEntry(model, i)) {
         let entries = {};
-        internal.walkTree(model, function(model, index) {
+        internal.walkTree(model, function (model, index) {
             var entry = getEntry(model, index);
             if (entry.favoriteId && !(entry.favoriteId in entries)) {
                 entries[entry.favoriteId] = entry;
             }
-        })
+        });
         return Object.values(entries).sort((a, b) => a.display.localeCompare(b.display));
     }
-    function getMissingSourceEntries () {
-        let allKickerEntries = getAllSourceEntries(root.kickerSource);       let allDrawerEntries = getAllSourceEntries(root.rootModel, (model, i) => model.get(i));
+    function getMissingSourceEntries() {
+        let allKickerEntries = getAllSourceEntries(root.kickerSource);
+        let allDrawerEntries = getAllSourceEntries(root.rootModel, (model, i) => model.get(i));
         let allDrawerEntryIds = new Set(allDrawerEntries.map(entry => entry.favoriteId));
         let missingEntries = allKickerEntries.filter(entry => !allDrawerEntryIds.has(entry.favoriteId));
         return missingEntries;
@@ -157,6 +142,42 @@ Item {
                 folderModels[folderId] = model;
             }
             return model;
+        }
+
+        // Removes a folder model (and any child folder models within it)
+        function removeFolderModel(folderId) {
+            let model = internal.folderModels[folderId];
+            if (!model) {
+                return;
+            }
+            // Also clear all child folders
+            for (let i = 0; i < model.count; i++) {
+                let entry = model.get(i);
+                if (entry._folderId) {
+                    removeFolderModel(folderId);
+                }
+            }
+            delete internal.folderModels[folderId];
+            model.destroy();
+        }
+
+        // Returns a new unique folder id out of folders
+        function getNewFolderId(folders = folderModels) {
+            let folderPrefix = "folder:"
+            let id = folderPrefix + generateUuid();
+            while (id in folders) {
+                id = folderPrefix + generateUuid();
+            }
+            return id;
+        }
+
+        // Generates a uuid
+        function generateUuid() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                var r = Math.random() * 16 | 0;
+                var v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
         }
 
         // Returns [model, index] for an item within model with role matching
@@ -201,10 +222,7 @@ Item {
 
         ListModel {
             id: listModel
-            onDataChanged: () => root.modelChanged();
-            onRowsInserted: () => root.modelChanged();
-            onRowsRemoved: () => root.modelChanged();
-            onRowsMoved: () => root.modelChanged();
+
             function modelForRow(index) {
                 if (index < 0 || index > count) {
                     return undefined;
@@ -251,6 +269,37 @@ Item {
             function moveRow(from, to) {
                 move(from, to, 1);
             }
+            function deepRemove(index) {
+                if (index < 0 || index > count) {
+                    return;
+                }
+                let entry = get(index);
+                if (entry._folderId) {
+                    internal.removeFolderModel(entry._folderId);
+                }
+                remove(index);
+            }
+            function createFolder(index) {
+                if (index < 0 || index > count) {
+                    return;
+                }
+                let newId = internal.getNewFolderId();
+                internal.modelForFolder(newId);
+                let folderEntry = {
+                    display: i18n("Folder"),
+                    decoration: "folder",
+                    hasChildren: true,
+                    _folderId: newId
+                }
+                folderEntry.hasActionList = internal.getCustomActions(folderEntry).length > 0;
+                insert(index, folderEntry);
+                return newId;
+            }
+
+            onDataChanged: () => root.modelChanged()
+            onRowsInserted: () => root.modelChanged()
+            onRowsRemoved: () => root.modelChanged()
+            onRowsMoved: () => root.modelChanged()
         }
     }
 }
