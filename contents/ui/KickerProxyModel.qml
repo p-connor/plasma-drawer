@@ -42,7 +42,8 @@ Item {
         });
         return {
             entries,
-            folders
+            folders,
+            removedSourceIds: [...internal.removedSourceIds]
         };
     }
 
@@ -50,9 +51,16 @@ Item {
     function loadFromSnapshot(snapshot) {
         let {
             entries,
-            folders
+            folders,
+            removedSourceIds
         } = snapshot;
-        // TODO: remove models not in folders
+        internal.removedSourceIds = new Set(removedSourceIds || []);
+        Object.keys(internal.folderModels).forEach(folderId => {
+            if (folderId && !(folderId in folders)) {
+                internal.removeFolderModel(folderId);
+            }
+        });
+
         Object.entries(folders).forEach(([folderId, childIds]) => {
             let model = internal.modelForFolder(folderId);
 
@@ -64,16 +72,23 @@ Item {
                     return;
                 }
 
-                let [entryModel, i] = internal.findInKickerModel(root.kickerSource, childId) ?? [];
+                // If childId not in entries, this is a source entry we can look up
+                let [entryModel, i] = internal.findInKickerModel(childId) ?? [];
                 let entry = entryModel && KickerRoles.readEntry(entryModel, i);
                 if (entry) {
                     model.append(entry);
+                    if (internal.removedSourceIds.has(childId)) {
+                        // This is an invalid state, just treat it as not removed since its in the model
+                        internal.removedSourceIds.delete(childId);
+                    }
                     return;
                 }
 
                 console.log("Warning: found no entry for id " + childId + " for folder " + folderId);
             });
         });
+
+        internal.syncFromSourceModel();
     }
 
     // Snapshots a Kicker model in a JS object to be passed to loadFromSnapshot
@@ -100,7 +115,8 @@ Item {
         });
         return {
             entries,
-            folders
+            folders,
+            removedSourceIds: []
         };
     }
     function getAllSourceEntries(model = root.kickerSource, getEntry = (model, i) => KickerRoles.readEntry(model, i)) {
@@ -114,17 +130,22 @@ Item {
         return Object.values(entries).sort((a, b) => a.display.localeCompare(b.display));
     }
     function getMissingSourceEntries() {
-        let allKickerEntries = getAllSourceEntries(root.kickerSource);
-        let allDrawerEntries = getAllSourceEntries(root.rootModel, (model, i) => model.get(i));
-        let allDrawerEntryIds = new Set(allDrawerEntries.map(entry => entry.favoriteId));
-        let missingEntries = allKickerEntries.filter(entry => !allDrawerEntryIds.has(entry.favoriteId));
-        return missingEntries;
+        return Array.from(internal.removedSourceIds).map(favoriteId => internal.findInKickerModel(favoriteId)).filter(entry => entry !== undefined).map(([model, i]) => KickerRoles.readEntry(model, i)).sort((a, b) => a.display.localeCompare(b.display));
     }
 
     Component.onCompleted: function () {
         rootModel = internal.modelForFolder("/");
         if (autoPopulate) {
             loadFromSnapshot(snapshotKickerModel(kickerSource));
+        }
+
+    }
+
+    Connections {
+        target: root.kickerSource
+        
+        function onCountChanged() {
+            internal.syncFromSourceModel();
         }
     }
 
@@ -134,6 +155,8 @@ Item {
 
         // Mapping of folder ID -> ListModel
         property var folderModels: ({})
+        // Contains favorite ids of all removed source entries
+        property var removedSourceIds: new Set()
 
         function modelForFolder(folderId = "/") {
             let model = folderModels[folderId];
@@ -163,7 +186,7 @@ Item {
 
         // Returns a new unique folder id out of folders
         function getNewFolderId(folders = folderModels) {
-            let folderPrefix = "folder:"
+            let folderPrefix = "folder:";
             let id = folderPrefix + generateUuid();
             while (id in folders) {
                 id = folderPrefix + generateUuid();
@@ -180,14 +203,21 @@ Item {
             });
         }
 
-        // Returns [model, index] for an item within model with role matching
+        // Returns [model, index] for an item within kickerSource with role matching
         // targetValue, or undefined if not found
-        function findInKickerModel(model, targetValue, role = "favoriteId") {
+        function findInKickerModel(targetValue, role = "favoriteId") {
+            return findInModel(root.kickerSource, (m, i) => KickerRoles.readEntryRole(m, i, role) === targetValue);
+        }
+        // Returns [model, index] for an item within rootModel with role matching
+        // targetValue, or undefined if not found
+        function findInDrawerModel(targetValue, role = "favoriteId") {
+            return findInModel(root.rootModel, (m, i) => m.get(i)[role] === targetValue);
+        }
+        function findInModel(model, predicate) {
             let found = undefined;
-            if (targetValue) {
+            if (typeof predicate === "function") {
                 walkTree(model, (model, i) => {
-                    let value = KickerRoles.readEntryRole(model, i, role);
-                    if (value === targetValue) {
+                    if (predicate(model, i)) {
                         found = [model, i];
                         return true;
                     }
@@ -216,6 +246,33 @@ Item {
         function getCustomActions(entry, model, index) {
             return root.customActionDefinitions.map(actionDef => actionDef.getAction(entry, model, index)).filter(action => action !== undefined);
         }
+
+        // Removes entries no longer in source model, and adds any new entries to root
+        function syncFromSourceModel() {
+            let allKickerEntries = getAllSourceEntries(root.kickerSource);
+            let allKickerEntryIds = new Set(allKickerEntries.map(entry => entry.favoriteId));
+            let allDrawerEntries = getAllSourceEntries(root.rootModel, (model, i) => model.get(i));
+            let allDrawerEntryIds = new Set(allDrawerEntries.map(entry => entry.favoriteId).filter(id => id !== undefined));
+
+            // First remove all drawer entries no longer in source
+            [...allDrawerEntryIds].filter(drawerId => !allKickerEntryIds.has(drawerId)).forEach(favoriteId => {
+                // TODO: optimize this
+                let found = internal.findInDrawerModel(favoriteId);
+                while (found !== undefined) {
+                    let [model, i] = found;
+                    model.remove(i);
+                    found = internal.findInDrawerModel(favoriteId);
+                }
+            });
+
+            // Then add all new kicker entries not marked as removed
+            [...allKickerEntryIds].filter(kickerId => !allDrawerEntryIds.has(kickerId) && !removedSourceIds.has(kickerId)).forEach(favoriteId => {
+                let entry = allKickerEntries.find(entry => entry.favoriteId === favoriteId);
+                if (entry) {
+                    root.rootModel.append(entry);
+                }
+            });
+        }
     }
     Component {
         id: modelComponent
@@ -237,7 +294,7 @@ Item {
                 let entry = get(index);
                 let customActions = internal.getCustomActions(entry, listModel, index);
                 let sourceActions = [];
-                let sourceEntry = internal.findInKickerModel(kickerSource, entry.favoriteId);
+                let sourceEntry = internal.findInKickerModel(entry.favoriteId);
                 if (sourceEntry) {
                     sourceActions = KickerRoles.readEntryRole(sourceEntry[0], sourceEntry[1], "actionList");
                 }
@@ -254,13 +311,13 @@ Item {
                     customAction.trigger(this, index, argument);
                     return;
                 }
-                let sourceEntry = internal.findInKickerModel(kickerSource, get(index).favoriteId);
+                let sourceEntry = internal.findInKickerModel(get(index).favoriteId);
                 if (sourceEntry) {
                     sourceEntry[0].trigger(sourceEntry[1], actionId, argument);
                 }
             }
             function sourceEntryForUrl(url) {
-                let sourceEntry = internal.findInKickerModel(kickerSource, url, "url");
+                let sourceEntry = internal.findInKickerModel(url, "url");
                 if (sourceEntry) {
                     return KickerRoles.readEntry(sourceEntry[0], sourceEntry[1]);
                 }
@@ -273,11 +330,14 @@ Item {
                 if (index < 0 || index > count) {
                     return;
                 }
-                let entry = get(index);
+                let entry = Object.assign({}, get(index));
                 if (entry._folderId) {
                     internal.removeFolderModel(entry._folderId);
                 }
                 remove(index);
+                if (entry.favoriteId && internal.findInDrawerModel(entry.favoriteId) === undefined) {
+                    internal.removedSourceIds.add(entry.favoriteId);
+                }
             }
             function createFolder(index) {
                 if (index < 0 || index > count) {
@@ -290,16 +350,24 @@ Item {
                     decoration: "folder",
                     hasChildren: true,
                     _folderId: newId
-                }
+                };
                 folderEntry.hasActionList = internal.getCustomActions(folderEntry).length > 0;
                 insert(index, folderEntry);
                 return newId;
             }
 
             onDataChanged: () => root.modelChanged()
-            onRowsInserted: () => root.modelChanged()
             onRowsRemoved: () => root.modelChanged()
             onRowsMoved: () => root.modelChanged()
+            onRowsInserted: (parent, first, last) => {
+                root.modelChanged();
+                for (let i = first; i < last + 1; i++) {
+                    let added = get(i);
+                    if (added && added.favoriteId && internal.removedSourceIds.has(added.favoriteId)) {
+                        internal.removedSourceIds.delete(added.favoriteId);
+                    }
+                }
+            }
         }
     }
 }
