@@ -21,7 +21,6 @@ import QtQuick
 import QtQuick.Controls
 import "../code/kickerRoles.js" as KickerRoles
 
-import "../code/tools.js" as Tools
 //import org.kde.draganddrop
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrolsaddons
@@ -120,7 +119,7 @@ FocusScope {
         visualParent: gridView
 
         onActionClicked: function (actionId, actionArgument) {
-            var closeRequested = Tools.triggerAction(plasmoid, model, targetIndex, actionId, actionArgument);
+            let closeRequested = model.trigger(targetIndex, actionId, actionArgument);
             if (closeRequested) {
                 root.toggle();
             }
@@ -483,6 +482,11 @@ FocusScope {
                     if (mouse.button == Qt.RightButton) {
                         if (gridView.currentItem && gridView.currentItem.hasActionList) {
                             openActionMenu(mouse.x, mouse.y, gridView.currentItem.getActionList());
+                        } else {
+                            let unassociatedActions = gridView.model.actionListForRow();
+                            if (unassociatedActions.length > 0) {
+                                openActionMenu(mouse.x, mouse.y, unassociatedActions);
+                            }
                         }
                     }
                 }
@@ -493,10 +497,7 @@ FocusScope {
                         itemGrid.trigger(gridView.currentIndex);
                     } else {//if (!dragHelper.dragging) {
                         // TODO - pass mouse events down to root instead
-                        if (mouse.button == Qt.RightButton) {
-                            var cpos = mapToItem(root.content, mouse.x, mouse.y);
-                            root.openActionMenu(cpos.x, cpos.y);
-                        } else {
+                        if (mouse.button !== Qt.RightButton) {
                             root.leave();
                         }
                     }

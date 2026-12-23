@@ -24,7 +24,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Window
 
-import "../code/tools.js" as Tools
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
@@ -54,7 +53,8 @@ AdaptiveDialog {
         if (actionList) {
             actionMenu.actionList = actionList;
         } else {
-            actionMenu.actionList = Tools.createMenuEditAction(i18n, processRunner);
+            actionMenu.model = appsGridView.currentModel;
+            actionMenu.actionList = appsGridView.currentModel.actionListForRow();
         }
         actionMenu.open(x, y);
     }
@@ -85,10 +85,15 @@ AdaptiveDialog {
         ActionMenu {
             id: actionMenu
 
+            property var model: null
+
             visualParent: backgroundLoader
 
             onActionClicked: function (actionId, actionArgument) {
-                var closeRequested = Tools.triggerAction(plasmoid, null, -1, actionId, actionArgument);
+                if (!model) {
+                    return;
+                }
+                let closeRequested = model.trigger(-1, actionId, actionArgument);
                 if (closeRequested) {
                     root.toggle();
                 }

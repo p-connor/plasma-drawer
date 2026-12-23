@@ -1,7 +1,6 @@
 import QtQuick
 import "../code/kickerRoles.js" as KickerRoles
 
-import "../code/tools.js" as Tools
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrolsaddons
 import org.kde.plasma.extras as PlasmaExtras
@@ -101,7 +100,7 @@ FocusScope {
         visualParent: listView
 
         onActionClicked: function (actionId, actionArgument) {
-            var closeRequested = Tools.triggerAction(plasmoid, model, targetIndex, actionId, actionArgument);
+            let closeRequested = model.trigger(targetIndex, actionId, actionArgument);
 
             if (closeRequested) {
                 root.toggle();

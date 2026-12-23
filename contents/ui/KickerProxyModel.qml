@@ -200,6 +200,7 @@ Item {
         id: modelComponent
 
         ListModel {
+            id: listModel
             onDataChanged: () => root.modelChanged();
             onRowsInserted: () => root.modelChanged();
             onRowsRemoved: () => root.modelChanged();
@@ -211,8 +212,12 @@ Item {
                 return internal.folderModels[get(index)._folderId];
             }
             function actionListForRow(index) {
+                if (index === undefined) {
+                    return internal.getCustomActions(undefined, listModel, undefined);
+                }
+
                 let entry = get(index);
-                let customActions = internal.getCustomActions(entry, this, index);
+                let customActions = internal.getCustomActions(entry, listModel, index);
                 let sourceActions = [];
                 let sourceEntry = internal.findInKickerModel(kickerSource, entry.favoriteId);
                 if (sourceEntry) {

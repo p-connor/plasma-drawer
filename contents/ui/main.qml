@@ -189,13 +189,13 @@ PlasmoidItem {
                     }
                 },
                 {
-                    id: "_entry_add_app",
+                    id: "_add_app",
                     getAction: entry => {
-                        if (!!entry) {
+                        if (!entry) {
                             return {
                                 text: i18n("Add Apps"),
                                 icon: "add",
-                                actionId: "_entry_add_app"
+                                actionId: "_add_app"
                             };
                         }
                     },
@@ -207,11 +207,27 @@ PlasmoidItem {
                             appEntriesToAdd.forEach(entry => model.append(entry));
                         });
                     }
+                },
+                {
+                    id: "_edit_applications",
+                    getAction: entry => {
+                        if (!entry) {
+                            return {
+                                text: i18n("Edit Applications"),
+                                icon: "kmenuedit",
+                                actionId: "_edit_applications",
+                            };
+                        }
+                    },
+                    trigger: (model, index, argument) => {
+                        processRunner.runMenuEditor();
+                        return true;
+                    }
                 }
             ])
 
         onModelChanged: function () {
-            modelWriteDebounceTimer.restart()
+            modelWriteDebounceTimer.restart();
         }
         Component.onCompleted: {
             let initialSnapshot;
@@ -230,7 +246,9 @@ PlasmoidItem {
     }
     Timer {
         id: modelWriteDebounceTimer
+
         interval: 500
+
         onTriggered: {
             let snapshot = JSON.stringify(proxyModel.snapshot());
             plasmoid.configuration.drawerModel = snapshot;
