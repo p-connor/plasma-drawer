@@ -167,7 +167,7 @@ FocusScope {
             width: parent.availableWidth
             height: parent.availableHeight
             focus: true
-            visible: model ? model.count > 0 : false
+            visible: model
             currentIndex: -1
             // clip: true
 
@@ -333,7 +333,11 @@ FocusScope {
                     var index = gridView.indexAt(cPos.x, cPos.y);
                     var targetIndex = index === -1 ? model.count : index;
 
-                    model.insert(targetIndex, {});
+                    model.insert(targetIndex, {
+                        display: "",
+                        decoration: "",
+                        url: Qt.url("")
+                    });
                     placeholderIndex = targetIndex;
                 }
                 onPositionChanged: function (event) {
