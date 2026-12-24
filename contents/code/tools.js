@@ -91,10 +91,7 @@ function triggerAction(plasmoid, model, index, actionId, actionArgument) {
 }
 
 function handleCustomAction(actionId, actionArgument) {
-    console.log(`Handling custom action ${actionId}`);
-    
     if (actionId === CUSTOM_ACTION_PREFIX + "_menuedit") { 
-        console.log("running menu editor from processRunner");
         actionArgument.processRunner.runMenuEditor();
         return true;
     }
