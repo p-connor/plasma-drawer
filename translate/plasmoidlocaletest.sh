@@ -2,39 +2,11 @@
 # Version 9
 # Requires plasmoidviewer v5.13.0
 
-function checkIfLangInstalled {
-	if [ -x "$(command -v dpkg)" ]; then
-		dpkg -l ${1} >/dev/null 2>&1 || ( \
-			echo -e "${1} not installed.\nInstalling now before continuing.\n" \
-			; sudo apt install ${1} \
-		) || ( \
-			echo -e "\nError trying to install ${1}\nPlease run 'sudo apt install ${1}'\n" \
-			; exit 1 \
-		)
-	elif [ -x "$(command -v pacman)" ]; then
-		# TODO: run `locale -a` and check if the locale is enabled.
-		if false; then
-			# https://wiki.archlinux.org/index.php/Locale
-			# Uncomment the locale in /etc/locale.gen
-			# Then run `locale-gen`
-			echo -e "\nPlease install this locale in System Settings first.\n"
-			exit 1
-		else
-			echo ""
-		fi
-	else
-		echo -e "\nPackage manager not recognized. If the widget is not translated, please install the package '${1}'\n"
-	fi
-}
-
 langInput="${1}"
 lang=""
-languagePack=""
 
 if [[ "$langInput" =~ ":" ]]; then # String contains a colon so assume it's a locale code.
 	lang="${langInput}"
-	IFS=: read -r l1 l2 <<< "${lang}"
-	languagePack="language-pack-${l2}"
 fi
 
 # https://stackoverflow.com/questions/3191664/list-of-all-locales-and-their-short-codes/28357857#28357857
@@ -139,7 +111,6 @@ for i in "${langArr[@]}"; do
 	IFS=: read -r l1 l2 l3 <<< "$i"
 	if [ "$langInput" == "$l2" ]; then
 		lang="${l1}:${l2}"
-		languagePack="language-pack-${l2}"
 	fi
 done
 
@@ -160,14 +131,11 @@ fi
 IFS=: read -r l1 l2 <<< "${lang}"
 l1="${l1}.UTF-8"
 
-# Check if language is installed
-if [ ! -z "$languagePack" ]; then
-	if [ "$lang" == "zh_CN:zh" ]; then languagePack="language-pack-zh-hans"
-	fi
-
-	checkIfLangInstalled "$languagePack" || exit 1
+# Check the actual locale, independent of the distribution's package names.
+if ! locale -a | grep -Fixq -e "$l1" -e "${l1%.UTF-8}.utf8"; then
+	echo "Enable the $l1 locale in your system settings before testing." >&2
+	exit 1
 fi
-
 
 echo "LANGUAGE=\"${lang}\""
 echo "LANG=\"${l1}\""
@@ -176,6 +144,6 @@ scriptDir="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 packageDir="${scriptDir}/.."
 
 # Build local translations for plasmoidviewer
-sh "${scriptDir}/build"
+(cd "$scriptDir" && bash ./build.sh) || exit 1
 
 LANGUAGE="${lang}" LANG="${l1}" LC_TIME="${l1}" QML_DISABLE_DISK_CACHE=true plasmoidviewer -a "$packageDir" -l topedge -f horizontal -x 0 -y 0
