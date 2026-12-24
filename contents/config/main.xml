@@ -120,6 +120,10 @@
       <label>Determines whether the icons in the search results list should be shrunk to match their native resolution.</label>
       <default>false</default>
     </entry>
+    <entry name="applicationsOnly" type="Bool">
+      <label>Search only applications while keeping the configured plugin list</label>
+      <default>false</default>
+    </entry>
     <entry name="searchRunners" type="StringList">
       <label>List of KRunner plugin IDs to use in search</label>
       <default>krunner_services,krunner_systemsettings,krunner_recentdocuments,baloosearch,krunner_placesrunner,locations,krunner_bookmarksrunner,krunner_appstream</default>

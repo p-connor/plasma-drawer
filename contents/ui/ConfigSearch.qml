@@ -12,6 +12,7 @@ import org.kde.plasma.components as PC3
 KCM.SimpleKCM {
     id: root
 
+    property alias cfg_applicationsOnly: applicationsOnly.checked
     property var cfg_searchRunners: plasmoid.configuration.searchRunners
 
     // TODO: Find some way to load installed plugins dynamically instead of hard-coding the defaults
@@ -196,6 +197,17 @@ KCM.SimpleKCM {
     Column {
         width: parent.width
 
+        CheckBox {
+            id: applicationsOnly
+
+            text: i18n("Applications only")
+        }
+        Label {
+            width: parent.width
+            visible: applicationsOnly.checked
+            wrapMode: Text.WordWrap
+            text: i18n("Only the Applications plugin will be used. Uncheck this option to use your saved plugin list.")
+        }
         Kirigami.Heading {
             text: i18n("Plugin Allowlist")
         }
@@ -215,6 +227,8 @@ KCM.SimpleKCM {
         }
         ListView {
             id: runnerListView
+
+            enabled: !applicationsOnly.checked
 
             model: cfg_searchRunners.concat(defaultRunners.map(m => m.id).filter(m => !cfg_searchRunners.includes(m)))
             width: parent.width
@@ -242,6 +256,8 @@ KCM.SimpleKCM {
             text: i18n("Add any custom plugins you've installed")
         }
         RowLayout {
+            enabled: !applicationsOnly.checked
+
             Label {
                 text: i18n("Plugin ID:")
             }

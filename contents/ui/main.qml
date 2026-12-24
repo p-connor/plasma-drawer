@@ -150,7 +150,7 @@ PlasmoidItem {
             id: kickerRunnerModel
 
             appletInterface: kicker
-            runners: plasmoid.configuration.searchRunners
+            runners: plasmoid.configuration.applicationsOnly ? ["krunner_services"] : plasmoid.configuration.searchRunners
 
             onCountChanged: {
                 for (let i = 0; i < count; i++) {
