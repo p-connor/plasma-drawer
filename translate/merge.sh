@@ -1,9 +1,16 @@
-#!/bin/sh
+#!/bin/bash
 # Version: 22
 
 # https://techbase.kde.org/Development/Tutorials/Localization/i18n_Build_Systems
 # https://techbase.kde.org/Development/Tutorials/Localization/i18n_Build_Systems/Outside_KDE_repositories
 # https://invent.kde.org/sysadmin/l10n-scripty/-/blob/master/extract-messages.sh
+
+for tool in xgettext msgmerge msgfmt kreadconfig5; do
+	if ! command -v "$tool" >/dev/null 2>&1; then
+		echo "[merge] Missing $tool. Install gettext and KDE config tools before continuing." >&2
+		exit 1
+	fi
+done
 
 DIR=`cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd`
 plasmoidName=`kreadconfig5 --file="$DIR/../metadata.desktop" --group="Desktop Entry" --key="X-KDE-PluginInfo-Name"`
@@ -16,14 +23,7 @@ projectName="plasma_applet_${plasmoidName}" # project name
 #---
 if [ -z "$plasmoidName" ]; then
 	echo "[merge] Error: Couldn't read plasmoidName."
-	exit
-fi
-
-if [ -z "$(which xgettext)" ]; then
-	echo "[merge] Error: xgettext command not found. Need to install gettext"
-	echo "[merge] Running 'sudo apt install gettext'"
-	sudo apt install gettext
-	echo "[merge] gettext installation should be finished. Going back to merging translations."
+	exit 1
 fi
 
 #---

@@ -37,11 +37,13 @@ To add a new translation:
 
 ## Scripts
 
+Install gettext and KDE config tools (`kreadconfig5`) before running the scripts. Enable the desired UTF-8 locale before previewing a translation.
+
 The following scripts were retrieved from [Zren's Widget Library Repository](https://github.com/Zren/plasma-applet-lib/tree/master/package/translate)
 
-* `sh ./merge.sh` will parse the `i18n()` calls in the `*.qml` files and write it to the `template.pot` file. Then it will merge any changes into the `*.po` language files.
-* `sh ./build.sh` will convert the `*.po` files to it's binary `*.mo` version and move it to `contents/locale/...` which will bundle the translations in the `*.plasmoid` without needing the user to manually install them.
-* `sh ./plasmoidlocaletest.sh` will run `./build` then `plasmoidviewer` (part of `plasma-sdk`).
+* `bash ./merge.sh` will parse the `i18n()` calls in the `*.qml` files and write it to the `template.pot` file. Then it will merge any changes into the `*.po` language files.
+* `bash ./build.sh` will convert the `*.po` files to it's binary `*.mo` version and move it to `contents/locale/...` which will bundle the translations in the `*.plasmoid` without needing the user to manually install them.
+* `bash ./plasmoidlocaletest.sh de` will run `./build.sh` for a German preview, then `plasmoidviewer` (part of `plasma-sdk`).
 
 ## Learn More
 
