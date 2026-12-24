@@ -18,6 +18,7 @@
  ***************************************************************************/
 
 import QtQuick
+import "../code/images.js" as Images
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -73,7 +74,7 @@ Item {
         readonly property double aspectRatio: (vertical ? implicitHeight / implicitWidth : implicitWidth / implicitHeight)
 
         anchors.fill: parent
-        source: useCustomButtonImage ? plasmoid.configuration.customButtonImage : plasmoid.configuration.icon
+        source: Images.iconSource(useCustomButtonImage ? plasmoid.configuration.customButtonImage : plasmoid.configuration.icon) || "start-here-kde"
         active: mouseArea.containsMouse
         smooth: true
 

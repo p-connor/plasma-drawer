@@ -20,6 +20,7 @@
 import QtCore 6.3
 
 import QtQuick
+import "../code/images.js" as Images
 import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
@@ -82,14 +83,8 @@ KCM.SimpleKCM {
                 anchors.fill: parent
 
                 onDragEnter: function (event) {
-                    // Cannot use string operations (e.g. indexOf()) on "url" basic type.
-                    var urlString = event.mimeData.url.toString();
-
-                    // This list is also hardcoded in KIconDialog.
-                    var extensions = [".png", ".xpm", ".svg", ".svgz"];
-                    containsAcceptableDrag = urlString.indexOf("file:///") === 0 && extensions.some(function (extension) {
-                        return urlString.indexOf(extension) === urlString.length - extension.length; // "endsWith"
-                    });
+                    const path = Images.localPath(event.mimeData.url);
+                    containsAcceptableDrag = /\.(png|xpm|svg|svgz)$/i.test(path);
 
                     if (!containsAcceptableDrag) {
                         event.ignore();
@@ -98,8 +93,7 @@ KCM.SimpleKCM {
                 onDragLeave: containsAcceptableDrag = false
                 onDrop: function (event) {
                     if (containsAcceptableDrag) {
-                        // Strip file:// prefix, we already verified in onDragEnter that we have only local URLs.
-                        iconDialog.setCustomButtonImage(event.mimeData.url.toString().substr("file://".length));
+                        iconDialog.setCustomButtonImage(Images.localPath(event.mimeData.url));
                     }
                     containsAcceptableDrag = false;
                 }
@@ -108,7 +102,11 @@ KCM.SimpleKCM {
                 id: iconDialog
 
                 function setCustomButtonImage(image) {
-                    cfg_customButtonImage = image || cfg_icon || "start-here-kde-symbolic";
+                    const source = Images.iconSource(image);
+                    if (!source) {
+                        return;
+                    }
+                    cfg_customButtonImage = source;
                     cfg_useCustomButtonImage = true;
                 }
 
@@ -126,7 +124,7 @@ KCM.SimpleKCM {
                     anchors.centerIn: parent
                     width: Kirigami.Units.iconSizes.large
                     height: width
-                    source: cfg_useCustomButtonImage ? cfg_customButtonImage : cfg_icon
+                    source: Images.iconSource(cfg_useCustomButtonImage ? cfg_customButtonImage : cfg_icon) || "start-here-kde"
                 }
             }
             Menu {
@@ -233,6 +231,11 @@ KCM.SimpleKCM {
                 text: i18n("Path: ") + (cfg_customBackgroundImagePath ?? i18n("None"))
             }
         }
+        MessageDialog {
+            id: localImageError
+
+            text: i18n("Please choose a local image file.")
+        }
         FileDialog {
             id: backgroundImageFileDialog
 
@@ -241,7 +244,12 @@ KCM.SimpleKCM {
             nameFilters: [i18n("Image files") + " (*.jpg *.jpeg *.png *.bmp)", i18n("All files") + " (*)"]
 
             onAccepted: {
-                cfg_customBackgroundImagePath = String(selectedFile).replace("file://", "");
+                const path = Images.localPath(selectedFile);
+                if (path) {
+                    cfg_customBackgroundImagePath = path;
+                } else {
+                    localImageError.open();
+                }
             }
         }
         RowLayout {

@@ -21,6 +21,7 @@
 import Qt5Compat.GraphicalEffects
 
 import QtQuick
+import "../code/images.js" as Images
 import QtQuick.Controls
 import QtQuick.Window
 
@@ -78,7 +79,7 @@ AdaptiveDialog {
             id: backgroundImageComponent
 
             Image {
-                source: plasmoid.configuration.customBackgroundImagePath ?? ""
+                source: Images.localPath(plasmoid.configuration.customBackgroundImagePath)
                 opacity: plasmoid.configuration.backgroundOpacity / 100
             }
         }
