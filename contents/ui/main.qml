@@ -130,6 +130,13 @@ PlasmoidItem {
         }
     }
 
+    SearchPresets {
+        id: searchPresets
+
+        preset: plasmoid.configuration.searchPreset
+        customRunners: plasmoid.configuration.searchRunners
+    }
+
     // Kicker.RunnerModel no longer has the deleteWhenEmpty property, which means we must filter
     // out the empty results sections ourselves using a wrapper FilterProxyModel
     KItemModels.KSortFilterProxyModel {
@@ -150,7 +157,7 @@ PlasmoidItem {
             id: kickerRunnerModel
 
             appletInterface: kicker
-            runners: plasmoid.configuration.searchRunners
+            runners: searchPresets.runners
 
             onCountChanged: {
                 for (let i = 0; i < count; i++) {
