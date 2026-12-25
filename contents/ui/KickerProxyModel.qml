@@ -13,7 +13,7 @@ Item {
 
     // If true, will load kickerSource into internal model state on initialization
     property bool autoPopulate: true
-    property ListModel rootModel: null
+    property ListModel rootModel: internal.modelForFolder("/")
 
     // List of custom actions and whether they should apply to entries
     property var customActionDefinitions: ([])
@@ -134,11 +134,9 @@ Item {
     }
 
     Component.onCompleted: function () {
-        rootModel = internal.modelForFolder("/");
         if (autoPopulate) {
             loadFromSnapshot(snapshotKickerModel(kickerSource));
         }
-
     }
 
     Connections {
