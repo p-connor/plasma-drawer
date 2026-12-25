@@ -36,7 +36,14 @@ The applications in the grid will be arranged left to right, top to bottom.
 
 #### Customizing Search Plugins
 
-Right click the icon widget, then select "Configure Plasma Drawer." Then click the "Search Plugins" tab on the left. Enable and re-arrange the plugins according to personal preference. Matches for plugins higher in the list will be prioritized.
+Right-click the widget, open **Configure Plasma Drawer → Search Plugins**, and choose a preset.
+
+- **Default** uses Plasma Drawer's original plugin list and order.
+- **Applications Only** searches installed applications.
+- **All** includes every listed plugin, including custom IDs you have added.
+- **Custom** lets you select, add and reorder plugins. Matches from plugins higher in the list take priority.
+
+Switching presets preserves your Custom list. Plugins must also be enabled in KDE System Settings.
 
 #### Customizing System Actions
 

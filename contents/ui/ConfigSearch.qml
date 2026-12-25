@@ -12,124 +12,17 @@ import org.kde.plasma.components as PC3
 KCM.SimpleKCM {
     id: root
 
-    property alias cfg_applicationsOnly: applicationsOnly.checked
+    property int cfg_searchPreset: plasmoid.configuration.searchPreset
     property var cfg_searchRunners: plasmoid.configuration.searchRunners
 
-    // TODO: Find some way to load installed plugins dynamically instead of hard-coding the defaults
-    readonly property var defaultRunners: [
-        {
-            id: "baloosearch",
-            name: i18nc("KRunner Plugin", "File Search")
-        },
-        {
-            id: "browserhistory",
-            name: i18nc("KRunner Plugin", "Browser History")
-        },
-        {
-            id: "browsertabs",
-            name: i18nc("KRunner Plugin", "Browser Tabs")
-        },
-        {
-            id: "calculator",
-            name: i18nc("KRunner Plugin", "Calculator")
-        },
-        {
-            id: "helprunner",
-            name: i18nc("KRunner Plugin", "Help Runner")
-        },
-        {
-            id: "krunner_appstream",
-            name: i18nc("KRunner Plugin", "Software Center")
-        },
-        {
-            id: "krunner_bookmarksrunner",
-            name: i18nc("KRunner Plugin", "Bookmarks")
-        },
-        {
-            id: "krunner_charrunner",
-            name: i18nc("KRunner Plugin", "Special Characters")
-        },
-        {
-            id: "krunner_dictionary",
-            name: i18nc("KRunner Plugin", "Dictionary")
-        },
-        {
-            id: "krunner_katesessions",
-            name: i18nc("KRunner Plugin", "Kate Sessions")
-        },
-        {
-            id: "krunner_kill",
-            name: i18nc("KRunner Plugin", "Terminate Applications")
-        },
-        {
-            id: "krunner_konsoleprofiles",
-            name: i18nc("KRunner Plugin", "Konsole Profiles")
-        },
-        {
-            id: "krunner_kwin",
-            name: i18nc("KRunner Plugin", "KWin")
-        },
-        {
-            id: "krunner_placesrunner",
-            name: i18nc("KRunner Plugin", "Places")
-        },
-        {
-            id: "krunner_plasma-desktop",
-            name: i18nc("KRunner Plugin", "Plasma Desktop Shell")
-        },
-        {
-            id: "krunner_powerdevil",
-            name: i18nc("KRunner Plugin", "Power")
-        },
-        {
-            id: "krunner_recentdocuments",
-            name: i18nc("KRunner Plugin", "Recent Files")
-        },
-        {
-            id: "krunner_services",
-            name: i18nc("KRunner Plugin", "Applications")
-        },
-        {
-            id: "krunner_sessions",
-            name: i18nc("KRunner Plugin", "Desktop Sessions")
-        },
-        {
-            id: "krunner_shell",
-            name: i18nc("KRunner Plugin", "Command Line")
-        },
-        {
-            id: "krunner_spellcheck",
-            name: i18nc("KRunner Plugin", "Spell Checker")
-        },
-        {
-            id: "krunner_systemsettings",
-            name: i18nc("KRunner Plugin", "System Settings")
-        },
-        {
-            id: "krunner_webshortcuts",
-            name: i18nc("KRunner Plugin", "Web Search Keywords")
-        },
-        {
-            id: "locations",
-            name: i18nc("KRunner Plugin", "Locations")
-        },
-        {
-            id: "org.kde.activities2",
-            name: i18nc("KRunner Plugin", "Activities")
-        },
-        {
-            id: "org.kde.datetime",
-            name: i18nc("KRunner Plugin", "Date and Time")
-        },
-        {
-            id: "unitconverter",
-            name: i18nc("KRunner Plugin", "Unit Converter")
-        },
-        {
-            id: "windows",
-            name: i18nc("KRunner Plugin", "Windows")
-        }
-    ].sort((a, b) => a.name.localeCompare(b.name))
+    readonly property bool editable: presets.selected === SearchPresets.Custom
+
+    SearchPresets {
+        id: presets
+
+        preset: root.cfg_searchPreset
+        customRunners: root.cfg_searchRunners
+    }
 
     function addRunner(runnerId) {
         if (runnerId && !/^\s*$/.test(runnerId) && !cfg_searchRunners.includes(runnerId) && cfg_searchRunners.length < 10000) {
@@ -157,14 +50,14 @@ KCM.SimpleKCM {
         ItemDelegate {
             id: listItem
 
-            readonly property bool isActive: cfg_searchRunners.includes(modelData)
+            readonly property bool isActive: presets.runners.includes(modelData)
 
             contentItem: RowLayout {
                 Kirigami.ListItemDragHandle {
-                    property int index: cfg_searchRunners.indexOf(modelData)
+                    property int index: presets.runners.indexOf(modelData)
                     property int dropNewIndex
 
-                    enabled: isActive
+                    enabled: root.editable && isActive
                     listItem: listItem
                     listView: runnerListView
 
@@ -178,13 +71,14 @@ KCM.SimpleKCM {
                 Label {
                     Layout.fillWidth: true
                     text: {
-                        var m = defaultRunners.find(function (item) {
+                        var m = presets.plugins.find(function (item) {
                             return item.id === modelData;
                         });
                         return (m && m.name !== undefined) ? m.name : modelData;
                     }
                 }
                 CheckBox {
+                    enabled: root.editable
                     checked: isActive
 
                     onToggled: {
@@ -197,16 +91,20 @@ KCM.SimpleKCM {
     Column {
         width: parent.width
 
-        CheckBox {
-            id: applicationsOnly
+        RowLayout {
+            Label {
+                id: presetLabel
 
-            text: i18n("Applications only")
-        }
-        Label {
-            width: parent.width
-            visible: applicationsOnly.checked
-            wrapMode: Text.WordWrap
-            text: i18n("Only the Applications plugin will be used. Uncheck this option to use your saved plugin list.")
+                text: i18n("Preset:")
+            }
+            ComboBox {
+                Accessible.name: presetLabel.text
+                implicitContentWidthPolicy: ComboBox.WidestText
+                model: [i18n("Default"), i18n("Applications Only"), i18n("All"), i18n("Custom")]
+                currentIndex: presets.selected
+
+                onActivated: index => root.cfg_searchPreset = index
+            }
         }
         Kirigami.Heading {
             text: i18n("Plugin Allowlist")
@@ -228,9 +126,7 @@ KCM.SimpleKCM {
         ListView {
             id: runnerListView
 
-            enabled: !applicationsOnly.checked
-
-            model: cfg_searchRunners.concat(defaultRunners.map(m => m.id).filter(m => !cfg_searchRunners.includes(m)))
+            model: [...presets.runners, ...presets.allRunners.filter(id => !presets.runners.includes(id))]
             width: parent.width
             height: contentItem.height
             interactive: false
@@ -256,7 +152,7 @@ KCM.SimpleKCM {
             text: i18n("Add any custom plugins you've installed")
         }
         RowLayout {
-            enabled: !applicationsOnly.checked
+            enabled: root.editable
 
             Label {
                 text: i18n("Plugin ID:")
