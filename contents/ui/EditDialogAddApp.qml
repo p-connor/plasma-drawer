@@ -83,7 +83,7 @@ Kirigami.Dialog {
             icon.source: modelData.decoration || ""
             checked: listView.checkedIndexes.has(index)
 
-            onToggled: checked ? listView.checkedIndexes.add(index) : listView.checkedIndexes.remove(index)
+            onToggled: checked ? listView.checkedIndexes.add(index) : listView.checkedIndexes.delete(index)
         }
     }
 }
