@@ -76,6 +76,7 @@ Item {
                 let [entryModel, i] = internal.findInKickerModel(childId) ?? [];
                 let entry = entryModel && KickerRoles.readEntry(entryModel, i);
                 if (entry) {
+                    entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
                     model.append(entry);
                     if (internal.removedSourceIds.has(childId)) {
                         // This is an invalid state, just treat it as not removed since its in the model
@@ -140,11 +141,11 @@ Item {
     }
 
     Connections {
-        target: root.kickerSource
-        
         function onCountChanged() {
             internal.syncFromSourceModel();
         }
+
+        target: root.kickerSource
     }
 
     // Private fields / methods
@@ -247,29 +248,51 @@ Item {
 
         // Removes entries no longer in source model, and adds any new entries to root
         function syncFromSourceModel() {
-            let allKickerEntries = getAllSourceEntries(root.kickerSource);
-            let allKickerEntryIds = new Set(allKickerEntries.map(entry => entry.favoriteId));
-            let allDrawerEntries = getAllSourceEntries(root.rootModel, (model, i) => model.get(i));
-            let allDrawerEntryIds = new Set(allDrawerEntries.map(entry => entry.favoriteId).filter(id => id !== undefined));
-
-            // First remove all drawer entries no longer in source
-            [...allDrawerEntryIds].filter(drawerId => !allKickerEntryIds.has(drawerId)).forEach(favoriteId => {
-                // TODO: optimize this
-                let found = internal.findInDrawerModel(favoriteId);
-                while (found !== undefined) {
-                    let [model, i] = found;
-                    model.remove(i);
-                    found = internal.findInDrawerModel(favoriteId);
+            let allKickerEntries = getAllSourceEntries(root.kickerSource, (model, i) => KickerRoles.readEntry(model, i));
+            let allKickerEntriesMap = allKickerEntries.reduce(function (acc, entry) {
+                acc[entry.favoriteId] = entry;
+                return acc;
+            }, {});
+            let allDrawerEntries = [];
+            let allDrawerEntryIds = new Set();
+            walkTree(root.rootModel, function (model, index) {
+                var entry = model.get(index);
+                if (entry.favoriteId) {
+                    allDrawerEntryIds.add(entry.favoriteId);
+                    allDrawerEntries.push({
+                        model,
+                        index,
+                        entry
+                    });
+                }
+            });
+            
+            // First update all source entries to match source
+            allDrawerEntries.forEach(({
+                    model,
+                    index,
+                    entry
+                }) => {
+                let kickerEntry = allKickerEntriesMap[entry.favoriteId];
+                if (kickerEntry) {
+                    kickerEntry.hasActionList = kickerEntry.hasActionList || internal.getCustomActions(kickerEntry).length > 0;
+                    model.set(index, kickerEntry);
                 }
             });
 
-            // Then add all new kicker entries not marked as removed
-            [...allKickerEntryIds].filter(kickerId => !allDrawerEntryIds.has(kickerId) && !removedSourceIds.has(kickerId)).forEach(favoriteId => {
-                let entry = allKickerEntries.find(entry => entry.favoriteId === favoriteId);
-                if (entry) {
-                    root.rootModel.append(entry);
-                }
+            // Then remove all drawer entries no longer in source
+            allDrawerEntries.filter(({
+                    entry
+                }) => !(entry.favoriteId in allKickerEntriesMap)).forEach(({
+                    model,
+                    index,
+                    entry
+                }) => {
+                model.remove(index);
             });
+
+            // Finally add all new kicker entries not marked as removed
+            Object.keys(allKickerEntriesMap).filter(kickerId => !allDrawerEntryIds.has(kickerId) && !removedSourceIds.has(kickerId)).forEach(favoriteId => root.rootModel.append(allKickerEntriesMap[favoriteId]));
         }
     }
     Component {
