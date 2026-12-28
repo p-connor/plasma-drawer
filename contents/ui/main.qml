@@ -35,9 +35,9 @@ PlasmoidItem {
     readonly property DrawerTheme drawerTheme: DrawerTheme {}
     readonly property Kicker.AppsModel appsModel: Kicker.AppsModel {
         autoPopulate: true
-        flat: true
+        flat: false
         showTopLevelItems: true
-        sorted: true
+        sorted: false
         showSeparators: false
         paginate: false
         appletInterface: kicker
