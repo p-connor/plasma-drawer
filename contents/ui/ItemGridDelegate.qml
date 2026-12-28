@@ -32,7 +32,7 @@ Item {
     property bool showLabel: true
     property var iconColorOverride: undefined
     property bool forceSymbolicIcons: false
-    readonly property bool isDirectory: model.hasChildren ?? false
+    readonly property bool isDirectory: model.isParent ?? false
     readonly property var directoryModel: isDirectory ? GridView.view.model.modelForRow(itemIndex) : undefined
     readonly property var displayBox: displayBox
     readonly property int itemIndex: model.index

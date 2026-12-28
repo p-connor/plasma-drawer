@@ -319,7 +319,7 @@ FocusScope {
                 // Converts raw string back to Qt types
                 function deserializeEntry(stringEntry) {
                     let entry = JSON.parse(stringEntry);
-                    entry.url = entry.url && Qt.url(entry.url);
+                    entry.url = entry.url ? Qt.url(entry.url) : undefined;
                     return entry;
                 }
 
@@ -375,7 +375,7 @@ FocusScope {
                     var inSweetSpot = relPos.x > gridView.cellWidth / 4 && relPos.x < (gridView.cellWidth * 3 / 4) && relPos.y > gridView.cellHeight / 4 && relPos.y < (gridView.cellHeight * 3 / 4);
                     // var inSweetSpot = displayBox.contains(displayBox.mapFromItem(dropArea, event.x, event.y));
 
-                    if (index !== -1 && model.get(index)._folderId) {
+                    if (index !== -1 && model.get(index).isParent) {
                         if (inSweetSpot) {
                             if (!sweetSpotDwellTimer.running) {
                                 sweetSpotDwellTimer.startOnIndex(index);
@@ -408,6 +408,7 @@ FocusScope {
                     autoScrollAnimation.scrollDirection = 0;
                     dragProxy.onRestoreSource = null;
                     let entryData = getEntryData(event);
+                    console.log("dropped entry:", JSON.stringify(entryData));
                     event.acceptProposedAction();
                     model.remove(placeholderIndex);
                     model.insert(placeholderIndex, entryData);

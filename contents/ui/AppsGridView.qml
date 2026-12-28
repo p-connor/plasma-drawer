@@ -18,7 +18,7 @@ FocusScope {
 
     function tryEnterDirectory(directoryIndex) {
         let dir = currentModel.modelForRow(directoryIndex);
-        if (dir && dir.hasChildren && currentItemGrid) {
+        if (dir && "count" in dir && currentItemGrid) {
             let origin = Qt.point(0, 0);
             let item = currentItemGrid.itemAtIndex(directoryIndex);
             if (item) {

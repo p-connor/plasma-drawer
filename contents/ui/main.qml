@@ -79,7 +79,7 @@ PlasmoidItem {
                         }
                         let text = i18n("Remove");
                         let enabled = true;
-                        if (entry._folderId) {
+                        if (entry.isParent) {
                             if (!model) {
                                 return undefined;
                             } else {
@@ -104,7 +104,7 @@ PlasmoidItem {
                 {
                     id: "_entry_duplicate",
                     getAction: entry => {
-                        if (!!entry && !entry._folderId) {
+                        if (!!entry && !entry.isParent) {
                             return {
                                 text: i18n("Duplicate"),
                                 icon: "edit-duplicate",
@@ -119,7 +119,7 @@ PlasmoidItem {
                 {
                     id: "_entry_empty_contents",
                     getAction: (entry, model, index) => {
-                        if (!entry || !entry._folderId) {
+                        if (!entry || !entry.isParent) {
                             return undefined;
                         }
                         let folderModel = model && model.modelForRow(index);
@@ -142,7 +142,7 @@ PlasmoidItem {
                 {
                     id: "_entry_rename",
                     getAction: entry => {
-                        if (!!entry && entry._folderId) {
+                        if (!!entry && entry.isParent) {
                             return {
                                 text: i18n("Rename"),
                                 icon: "edit-rename",

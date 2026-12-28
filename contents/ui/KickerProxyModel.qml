@@ -74,9 +74,8 @@ Item {
 
                 // If childId not in entries, this is a source entry we can look up
                 let [entryModel, i] = internal.findInKickerModel(childId) ?? [];
-                let entry = entryModel && KickerRoles.readEntry(entryModel, i);
+                let entry = entryModel && internal.createProxySourceEntry(entryModel, i);
                 if (entry) {
-                    entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
                     model.append(entry);
                     if (internal.removedSourceIds.has(childId)) {
                         // This is an invalid state, just treat it as not removed since its in the model
@@ -99,18 +98,16 @@ Item {
             "/": []
         };
         internal.walkTree(model, function (model, i, folderId = "/") {
-            let entry = KickerRoles.readEntry(model, i);
+            let entry = internal.createProxySourceEntry(model, i);
             let entryModel = model.modelForRow(i);
-            if (entryModel && "count" in entryModel) {
+            if (entry.isParent && entryModel && "count" in entryModel) {
                 let newFolderId = internal.getNewFolderId(folders);
                 entry._folderId = newFolderId;
-                entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
                 folders[folderId].push(entry._folderId);
                 entries[entry._folderId] = entry;
                 folders[entry._folderId] = [];
                 return newFolderId;
             } else if (entry.favoriteId) {
-                entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
                 folders[folderId].push(entry.favoriteId);
             }
         });
@@ -246,9 +243,16 @@ Item {
             return root.customActionDefinitions.map(actionDef => actionDef.getAction(entry, model, index)).filter(action => action !== undefined);
         }
 
+        // Creates an internal entry for a Kicker source entry
+        function createProxySourceEntry(kickerModel, index) {
+            const entry = KickerRoles.readEntry(kickerModel, index);
+            entry.hasActionList = entry.hasActionList || internal.getCustomActions(entry).length > 0;
+            return entry;
+        }
+
         // Removes entries no longer in source model, and adds any new entries to root
         function syncFromSourceModel() {
-            let allKickerEntries = getAllSourceEntries(root.kickerSource, (model, i) => KickerRoles.readEntry(model, i));
+            let allKickerEntries = getAllSourceEntries(root.kickerSource, internal.createProxySourceEntry);
             let allKickerEntriesMap = allKickerEntries.reduce(function (acc, entry) {
                 acc[entry.favoriteId] = entry;
                 return acc;
@@ -266,7 +270,7 @@ Item {
                     });
                 }
             });
-            
+
             // First update all source entries to match source
             allDrawerEntries.forEach(({
                     model,
@@ -275,7 +279,6 @@ Item {
                 }) => {
                 let kickerEntry = allKickerEntriesMap[entry.favoriteId];
                 if (kickerEntry) {
-                    kickerEntry.hasActionList = kickerEntry.hasActionList || internal.getCustomActions(kickerEntry).length > 0;
                     model.set(index, kickerEntry);
                 }
             });
@@ -369,7 +372,7 @@ Item {
                 let folderEntry = {
                     display: i18n("Folder"),
                     decoration: "folder",
-                    hasChildren: true,
+                    isParent: true,
                     _folderId: newId
                 };
                 folderEntry.hasActionList = internal.getCustomActions(folderEntry).length > 0;
@@ -388,6 +391,21 @@ Item {
                         internal.removedSourceIds.delete(added.favoriteId);
                     }
                 }
+            }
+            // On first insertion custom roles aren't populated in delegates, so pre-populate
+            // possible roles with a dummy element and clear
+            Component.onCompleted: {
+                append({
+                    display: "",
+                    decoration: "",
+                    description: "",
+                    favoriteId: "",
+                    url: Qt.url(""),
+                    isParent: false,
+                    hasActionList: false,
+                    disabled: false
+                });
+                clear();
             }
         }
     }

@@ -29,16 +29,15 @@ var DefaultRoles = [
     "decoration",
     "description",
     "hasActionList",
-    "hasChildren",
+    "isParent",
     "disabled"
 ]
 
 function readEntry(model, row, rolesToRead = DefaultRoles) {
-    var idx = model.index(row, 0)
     var out = {}
     for (var i = 0; i < rolesToRead.length; ++i) {
         let role = readEntryRole(model, row, rolesToRead[i]);
-        if (role) {
+        if (role !== undefined && role !== null) {
             out[rolesToRead[i]] = role;
         }
     }
