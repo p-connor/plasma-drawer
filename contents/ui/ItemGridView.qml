@@ -306,7 +306,8 @@ FocusScope {
 
                 property int placeholderIndex: -1
                 readonly property string dragEntryMimeFormat: "application/x-p-connor-plasma-drawer-entry"
-
+                readonly property int scrollEdgeThreshold: itemGrid.cellHeight * 0.25
+                
                 function getEntryData(event) {
                     if (event.formats.includes(dragEntryMimeFormat)) {
                         return deserializeEntry(event.getDataAsString(dragEntryMimeFormat));
@@ -341,6 +342,15 @@ FocusScope {
                     placeholderIndex = targetIndex;
                 }
                 onPositionChanged: function (event) {
+                    if (event.y < scrollEdgeThreshold && gridView.contentY > gridView.originY) {
+                        autoScrollAnimation.scrollDirection = -1;
+                        return;
+                    } else if (event.y > gridView.height - scrollEdgeThreshold && gridView.contentY < gridView.originY + gridView.contentHeight - gridView.height) {
+                        autoScrollAnimation.scrollDirection = 1;
+                        return;
+                    } else {
+                        autoScrollAnimation.scrollDirection = 0;
+                    }
                     var cPos = mapToItem(gridView.contentItem, event.x, event.y);
                     var index = gridView.indexAt(cPos.x, cPos.y);
                     var cellPos = Qt.point(gridView.cellWidth * (index % itemGrid.numberColumns), gridView.cellHeight * (Math.floor(index / itemGrid.numberColumns)));
@@ -395,6 +405,7 @@ FocusScope {
                 }
                 onDropped: function (event) {
                     // Internally accepted, treat copy as a move and don't restore source
+                    autoScrollAnimation.scrollDirection = 0;
                     dragProxy.onRestoreSource = null;
                     let entryData = getEntryData(event);
                     event.acceptProposedAction();
@@ -404,6 +415,7 @@ FocusScope {
                     gapDwellTimer.stop();
                 }
                 onExited: function (event) {
+                    autoScrollAnimation.scrollDirection = 0;
                     model.remove(placeholderIndex);
                     sweetSpotDwellTimer.stop();
                     gapDwellTimer.stop();
@@ -452,6 +464,31 @@ FocusScope {
                         model.moveRow(dropArea.placeholderIndex, targetIndex);
                         dropArea.placeholderIndex = targetIndex;
                     }
+                }
+                FrameAnimation {
+                    id: autoScrollAnimation
+                    // number of pixels / second
+                    property real scrollSpeed: itemGrid.cellHeight * 4
+                    property int scrollDirection: 0
+
+                    running: scrollDirection !== 0
+
+                    onTriggered: {
+                        let delta = scrollDirection * scrollSpeed * frameTime;
+
+                        let minY = gridView.originY;
+                        let maxY = Math.max(minY, gridView.originY + gridView.contentHeight - gridView.height);
+
+                        gridView.contentY = Math.max(minY, Math.min(maxY, gridView.contentY + delta));
+                    }
+                }
+                DebugRect {
+                    color: "white"
+                    anchors.topMargin: dropArea.height - dropArea.scrollEdgeThreshold
+                }
+                DebugRect {
+                    color: "white"
+                    anchors.bottomMargin: dropArea.height - dropArea.scrollEdgeThreshold
                 }
             }
             MouseArea {
